@@ -24,7 +24,7 @@ body {
 
 .container {
   width: 100%;
-  max-width: 650px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 25px;
   border: 1px solid #9b7840;
@@ -122,9 +122,100 @@ button:hover {
   text-decoration: none;
 }
 
-@media (max-width: 380px) {
+/* 랭킹 */
+.ranking {
+  margin-top: 25px;
+  padding: 18px 14px;
+  border: 1px solid #9b7840;
+  border-radius: 15px;
+  background: #111e32;
+}
+
+.ranking h2 {
+  margin: 0 0 15px;
+  color: #e7c477;
+  font-size: 21px;
+  letter-spacing: 2px;
+}
+
+.ranking-row {
+  display: grid;
+  grid-template-columns: 45px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  background: #192941;
+  text-align: left;
+  font-size: 14px;
+}
+
+.ranking-rank {
+  color: #e7c477;
+  font-weight: bold;
+}
+
+.ranking-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranking-score {
+  color: #e7c477;
+  font-weight: bold;
+}
+
+.ranking-empty {
+  color: #aebbd0;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.game-over-panel {
+  display: none;
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid #e7c477;
+  border-radius: 14px;
+  background: #111e32;
+}
+
+.game-over-panel.show {
+  display: block;
+}
+
+.game-over-panel h2 {
+  color: #e7c477;
+  margin-top: 0;
+}
+
+.game-over-panel p {
+  color: #aebbd0;
+}
+
+#playerName {
+  width: 100%;
+  max-width: 250px;
+  padding: 12px;
+  margin: 8px;
+  border: 1px solid #9b7840;
+  border-radius: 8px;
+  background: #08111f;
+  color: #fff0c5;
+  font-size: 15px;
+  text-align: center;
+  outline: none;
+}
+
+#playerName:focus {
+  border-color: #e7c477;
+}
+
+@media (max-width: 600px) {
   .container {
-    padding: 18px 12px;
+    padding: 18px 10px;
   }
 
   .score-box {
@@ -163,7 +254,7 @@ button:hover {
   </div>
 
   <div class="game-wrap">
-    <canvas id="game" width="600" height="450"></canvas>
+    <canvas id="game" width="1000" height="600"></canvas>
   </div>
 
   <div class="message" id="message">
@@ -172,6 +263,29 @@ button:hover {
 
   <button id="startButton">게임 시작</button>
   <button id="resetButton">다시 시작</button>
+
+  <!-- 게임 오버 및 랭킹 저장 -->
+  <div class="game-over-panel" id="gameOverPanel">
+    <h2>GAME OVER</h2>
+    <p id="finalScore">최종 점수: 0</p>
+    <p>랭킹에 기록할 이름을 입력하세요.</p>
+    <input
+      id="playerName"
+      type="text"
+      maxlength="10"
+      placeholder="PLAYER"
+      autocomplete="off"
+    >
+    <br>
+    <button id="saveButton">점수 저장</button>
+    <p id="saveMessage"></p>
+  </div>
+
+  <!-- TOP 5 랭킹 -->
+  <div class="ranking">
+    <h2>🏆 TOP 5 RANKING</h2>
+    <div id="rankingList"></div>
+  </div>
 
   <a class="back" href="../index.html">
     ← 카지노 메인으로 돌아가기
@@ -193,8 +307,16 @@ button:hover {
   const startButton = document.getElementById("startButton");
   const resetButton = document.getElementById("resetButton");
 
-  const W = canvas.width;
-  const H = canvas.height;
+  const gameOverPanel = document.getElementById("gameOverPanel");
+  const finalScore = document.getElementById("finalScore");
+  const playerName = document.getElementById("playerName");
+  const saveButton = document.getElementById("saveButton");
+  const saveMessage = document.getElementById("saveMessage");
+  const rankingList = document.getElementById("rankingList");
+
+  // 게임판 크기는 스테이지에 따라 변경
+  let W = 1000;
+  let H = 600;
 
   // ==========================================
   // 스테이지별 공 속도 설정
@@ -202,7 +324,6 @@ button:hover {
 
   function getStageSpeedSettings(stageNumber) {
 
-    // 1스테이지: 느린 속도
     if (stageNumber === 1) {
       return {
         initial: Math.hypot(2.8, 3.2),
@@ -211,7 +332,6 @@ button:hover {
       };
     }
 
-    // 2스테이지: 기존 속도
     if (stageNumber === 2) {
       return {
         initial: Math.hypot(3.5, 4),
@@ -220,7 +340,6 @@ button:hover {
       };
     }
 
-    // 3스테이지부터 점점 빨라짐
     const extraStages = stageNumber - 2;
 
     return {
@@ -246,35 +365,26 @@ button:hover {
   // ==========================================
 
   const paddle = {
-    width: 105,
+    width: 130,
+    originalWidth: 130,
+    extendedWidth: 190,
     height: 13,
-    x: W / 2 - 52.5,
+    x: W / 2 - 65,
     y: H - 35,
     speed: 8
   };
 
-  const ball = {
-    x: W / 2,
-    y: H - 55,
-    radius: 8,
-    dx: 0,
-    dy: 0
-  };
+  let paddleExtendedUntil = 0;
 
-  const brickRows = 5;
-  const brickColumns = 9;
-  const brickWidth = 53;
+  let balls = [];
+
+  const brickWidth = 66;
   const brickHeight = 19;
-  const brickGap = 9;
+  const brickGap = 7;
   const brickTop = 55;
-  const brickLeft = 22;
 
   const patternNames = [
-    "전체 벽돌",
-    "체커보드 배치",
-    "테두리 배치",
-    "다이아몬드 배치",
-    "세로 기둥 배치"
+    "전체 벽돌"
   ];
 
   const colors = [
@@ -298,6 +408,67 @@ button:hover {
   let pointerX = null;
 
   let gameStartedAt = null;
+
+  let powerups = [];
+
+  const RANKING_KEY = "brickBreakerTop5";
+  let scoreSaved = false;
+
+  // ==========================================
+  // 스테이지별 벽돌 배치 계산
+  //
+  // 가로: 매 스테이지 +1열
+  // 세로: 2스테이지마다 +1행
+  //
+  // 1스테이지: 12 × 7
+  // 2스테이지: 13 × 7
+  // 3스테이지: 14 × 8
+  // 4스테이지: 15 × 8
+  // ==========================================
+
+  function getBrickLayout() {
+
+    const columns = 11 + stage;
+
+    const rows = 6 + Math.ceil(stage / 2);
+
+    return {
+      columns,
+      rows
+    };
+  }
+
+  // ==========================================
+  // 게임판 크기 조정
+  // 벽돌 개수에 맞춰 가로와 세로 확장
+  // ==========================================
+
+  function resizeBoard(columns, rows) {
+
+    const totalBrickWidth =
+      columns * brickWidth +
+      (columns - 1) * brickGap;
+
+    const requiredWidth = totalBrickWidth + 100;
+
+    const requiredHeight =
+      600 + (rows - 7) * 45;
+
+    W = Math.max(1000, requiredWidth);
+    H = Math.max(600, requiredHeight);
+
+    canvas.width = W;
+    canvas.height = H;
+
+    paddle.y = H - 35;
+
+    // 게임판이 커지면 패드를 중앙에 배치
+    paddle.x = W / 2 - paddle.width / 2;
+
+    if (pointerX !== null) {
+      pointerX = Math.min(W, pointerX);
+    }
+  }
 
   // ==========================================
   // 현재 공 속도 계산
@@ -324,7 +495,7 @@ button:hover {
   // 공 속도 적용
   // ==========================================
 
-  function applyBallSpeed() {
+  function applyBallSpeed(ball) {
     const currentSpeed = Math.hypot(
       ball.dx,
       ball.dy
@@ -348,48 +519,22 @@ button:hover {
   function createBricks() {
     bricks = [];
 
-    const pattern = (stage - 1) % 5;
+    const layout = getBrickLayout();
+
+    const brickColumns = layout.columns;
+    const brickRows = layout.rows;
+
+    // 벽돌 크기에 맞춰 게임판 확장
+    resizeBoard(brickColumns, brickRows);
+
+    const totalWidth =
+      brickColumns * brickWidth +
+      (brickColumns - 1) * brickGap;
+
+    const brickLeft = (W - totalWidth) / 2;
 
     for (let row = 0; row < brickRows; row++) {
       for (let col = 0; col < brickColumns; col++) {
-
-        let shouldExist = false;
-
-        // 1. 전체 벽돌
-        if (pattern === 0) {
-          shouldExist = true;
-        }
-
-        // 2. 체커보드
-        else if (pattern === 1) {
-          shouldExist = (row + col) % 2 === 0;
-        }
-
-        // 3. 테두리
-        else if (pattern === 2) {
-          shouldExist =
-            row === 0 ||
-            row === brickRows - 1 ||
-            col === 0 ||
-            col === brickColumns - 1;
-        }
-
-        // 4. 다이아몬드
-        else if (pattern === 3) {
-          shouldExist =
-            Math.abs(col - 4) +
-            Math.abs(row - 2) * 2 <= 6;
-        }
-
-        // 5. 세로 기둥
-        else if (pattern === 4) {
-          shouldExist =
-            col % 2 === 0 ||
-            row === 0 ||
-            row === brickRows - 1;
-        }
-
-        if (!shouldExist) continue;
 
         bricks.push({
           x: brickLeft + col * (brickWidth + brickGap),
@@ -397,8 +542,9 @@ button:hover {
           width: brickWidth,
           height: brickHeight,
           alive: true,
-          color: (row + stage - 1) % colors.length
+          color: row % colors.length
         });
+
       }
     }
   }
@@ -408,11 +554,14 @@ button:hover {
   // ==========================================
 
   function resetBall() {
-    ball.x = paddle.x + paddle.width / 2;
-    ball.y = paddle.y - 15;
-
-    ball.dx = 0;
-    ball.dy = 0;
+    balls = [{
+      x: paddle.x + paddle.width / 2,
+      y: paddle.y - 15,
+      radius: 8,
+      dx: 0,
+      dy: 0,
+      combo: 0
+    }];
 
     waitingForLaunch = true;
     gameStartedAt = null;
@@ -433,6 +582,8 @@ button:hover {
     const direction =
       Math.random() < 0.5 ? -1 : 1;
 
+    const ball = balls[0];
+
     ball.x = paddle.x + paddle.width / 2;
     ball.y = paddle.y - 15;
 
@@ -442,13 +593,15 @@ button:hover {
     ball.dy =
       -speed * (4 / baseSpeed);
 
+    ball.combo = 0;
+
     waitingForLaunch = false;
     running = true;
 
     gameStartedAt = performance.now();
 
     message.textContent =
-      `STAGE ${stage} 진행 중! ${patternNames[(stage - 1) % 5]}`;
+      `STAGE ${stage} 진행 중! ${patternNames[0]}`;
 
     startButton.textContent = "게임 진행 중";
 
@@ -464,6 +617,227 @@ button:hover {
   function updateScore() {
     scoreText.textContent = score;
     stageText.textContent = stage;
+  }
+
+  // ==========================================
+  // 아이템 생성
+  // ×3: 5%
+  // +3: 7%
+  // 패드 확장: 7%
+  // 한 번에 하나만 등장
+  // ==========================================
+
+  function createPowerup(brick) {
+
+    if (powerups.length > 0) return;
+
+    const random = Math.random();
+
+    let type = null;
+
+    if (random < 0.05) {
+      type = "x3";
+    } else if (random < 0.12) {
+      type = "plus3";
+    } else if (random < 0.19) {
+      type = "wide";
+    }
+
+    if (!type) return;
+
+    powerups.push({
+      x: brick.x + brick.width / 2,
+      y: brick.y + brick.height / 2,
+      type: type,
+      size: 25,
+      speed: 2.5
+    });
+  }
+
+  // ==========================================
+  // ×3 아이템
+  // ==========================================
+
+  function activateX3() {
+
+    const newBalls = [];
+
+    balls.forEach((ball) => {
+
+      const speed = Math.hypot(ball.dx, ball.dy);
+
+      if (speed === 0) return;
+
+      const angle = Math.atan2(ball.dy, ball.dx);
+      const spread = 0.38;
+
+      const angles = [
+        angle - spread,
+        angle,
+        angle + spread
+      ];
+
+      angles.forEach((newAngle, index) => {
+
+        const newBall = {
+          x: ball.x,
+          y: ball.y,
+          radius: ball.radius,
+          dx: Math.cos(newAngle) * speed,
+          dy: Math.sin(newAngle) * speed,
+          combo: ball.combo
+        };
+
+        if (index === 1) {
+          ball.dx = newBall.dx;
+          ball.dy = newBall.dy;
+        } else {
+          newBalls.push(newBall);
+        }
+
+      });
+
+    });
+
+    balls.push(...newBalls);
+  }
+
+  // ==========================================
+  // +3 아이템
+  // ==========================================
+
+  function activatePlus3() {
+
+    const centerX = paddle.x + paddle.width / 2;
+    const startY = paddle.y - 15;
+
+    const speed = getBallSpeed();
+
+    const angles = [
+      -Math.PI / 2 - 0.35,
+      -Math.PI / 2,
+      -Math.PI / 2 + 0.35
+    ];
+
+    angles.forEach((angle) => {
+
+      balls.push({
+        x: centerX,
+        y: startY,
+        radius: 8,
+        dx: Math.cos(angle) * speed,
+        dy: Math.sin(angle) * speed,
+        combo: 0
+      });
+
+    });
+
+    if (waitingForLaunch) {
+      waitingForLaunch = false;
+      running = true;
+      gameStartedAt = performance.now();
+
+      startButton.textContent = "게임 진행 중";
+
+      if (animationId === null) {
+        update();
+      }
+    }
+  }
+
+  // ==========================================
+  // 패드 확장 아이템
+  // ==========================================
+
+  function activateWide() {
+
+    const centerX = paddle.x + paddle.width / 2;
+
+    paddle.width = paddle.extendedWidth;
+    paddle.x = centerX - paddle.width / 2;
+
+    paddleExtendedUntil = performance.now() + 8000;
+
+    paddle.x = Math.max(
+      0,
+      Math.min(W - paddle.width, paddle.x)
+    );
+  }
+
+  // ==========================================
+  // 아이템 효과 적용
+  // ==========================================
+
+  function activatePowerup(type) {
+
+    if (type === "x3") {
+      activateX3();
+    }
+
+    if (type === "plus3") {
+      activatePlus3();
+    }
+
+    if (type === "wide") {
+      activateWide();
+    }
+  }
+
+  // ==========================================
+  // 아이템 이동 및 패들 충돌
+  // ==========================================
+
+  function updatePowerups() {
+
+    for (let i = powerups.length - 1; i >= 0; i--) {
+
+      const item = powerups[i];
+
+      item.y += item.speed;
+
+      const caught =
+        item.y + item.size / 2 >= paddle.y &&
+        item.y - item.size / 2 <= paddle.y + paddle.height &&
+        item.x + item.size / 2 >= paddle.x &&
+        item.x - item.size / 2 <= paddle.x + paddle.width;
+
+      if (caught) {
+
+        activatePowerup(item.type);
+
+        powerups.splice(i, 1);
+
+      } else if (item.y - item.size / 2 > H) {
+
+        powerups.splice(i, 1);
+
+      }
+    }
+  }
+
+  // ==========================================
+  // 패드 확장 시간 확인
+  // ==========================================
+
+  function updatePaddleSize() {
+
+    if (
+      paddleExtendedUntil > 0 &&
+      performance.now() >= paddleExtendedUntil
+    ) {
+
+      const centerX = paddle.x + paddle.width / 2;
+
+      paddle.width = paddle.originalWidth;
+      paddle.x = centerX - paddle.width / 2;
+
+      paddle.x = Math.max(
+        0,
+        Math.min(W - paddle.width, paddle.x)
+      );
+
+      paddleExtendedUntil = 0;
+    }
   }
 
   // ==========================================
@@ -534,23 +908,97 @@ button:hover {
   // ==========================================
 
   function drawBall() {
-    ctx.beginPath();
 
-    ctx.arc(
-      ball.x,
-      ball.y,
-      ball.radius,
-      0,
-      Math.PI * 2
-    );
+    balls.forEach((ball) => {
 
-    ctx.fillStyle = "#fff0c5";
-    ctx.shadowColor = "#e7c477";
-    ctx.shadowBlur = 12;
+      ctx.beginPath();
 
-    ctx.fill();
+      ctx.arc(
+        ball.x,
+        ball.y,
+        ball.radius,
+        0,
+        Math.PI * 2
+      );
 
-    ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fff0c5";
+      ctx.shadowColor = "#e7c477";
+      ctx.shadowBlur = 12;
+
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+
+    });
+  }
+
+  // ==========================================
+  // 아이템 그리기
+  // ==========================================
+
+  function drawPowerups() {
+
+    powerups.forEach((item) => {
+
+      const isX3 = item.type === "x3";
+      const isPlus3 = item.type === "plus3";
+
+      const itemColor = isX3
+        ? "#54dfff"
+        : isPlus3
+          ? "#ff80d5"
+          : "#8dff9b";
+
+      const backgroundColor = isX3
+        ? "#153b52"
+        : isPlus3
+          ? "#4a2044"
+          : "#20452d";
+
+      const label = isX3
+        ? "×3"
+        : isPlus3
+          ? "+3"
+          : "W";
+
+      ctx.save();
+
+      ctx.shadowColor = itemColor;
+      ctx.shadowBlur = 12;
+
+      ctx.fillStyle = backgroundColor;
+      ctx.strokeStyle = itemColor;
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+
+      ctx.roundRect(
+        item.x - item.size / 2,
+        item.y - item.size / 2,
+        item.size,
+        item.size,
+        6
+      );
+
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 14px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.fillText(
+        label,
+        item.x,
+        item.y
+      );
+
+      ctx.restore();
+
+    });
   }
 
   // ==========================================
@@ -562,6 +1010,7 @@ button:hover {
     drawBricks();
     drawPaddle();
     drawBall();
+    drawPowerups();
   }
 
   // ==========================================
@@ -578,10 +1027,9 @@ button:hover {
       Math.min(W - paddle.width, paddle.x)
     );
 
-    // 발사 전 공은 패들을 따라 이동
-    if (waitingForLaunch) {
-      ball.x = paddle.x + paddle.width / 2;
-      ball.y = paddle.y - 15;
+    if (waitingForLaunch && balls.length === 1) {
+      balls[0].x = paddle.x + paddle.width / 2;
+      balls[0].y = paddle.y - 15;
     }
   }
 
@@ -589,7 +1037,8 @@ button:hover {
   // 벽돌 충돌
   // ==========================================
 
-  function checkBrickCollision() {
+  function checkBrickCollision(ball) {
+
     for (const brick of bricks) {
       if (!brick.alive) continue;
 
@@ -605,9 +1054,15 @@ button:hover {
 
       ball.dy *= -1;
 
-      score += 10;
+      // 연속 파괴 횟수 증가
+      ball.combo = (ball.combo || 0) + 1;
+
+      // 첫 번째 10점, 두 번째 20점, 세 번째 30점...
+      score += ball.combo * 10;
 
       updateScore();
+
+      createPowerup(brick);
 
       break;
     }
@@ -617,7 +1072,8 @@ button:hover {
   // 패들 충돌
   // ==========================================
 
-  function checkPaddleCollision() {
+  function checkPaddleCollision(ball) {
+
     if (
       ball.dy > 0 &&
       ball.y + ball.radius >= paddle.y &&
@@ -640,6 +1096,9 @@ button:hover {
       ball.dy = -speed * Math.cos(angle);
 
       ball.y = paddle.y - ball.radius;
+
+      // 패드에 다시 닿으면 연속 파괴 초기화
+      ball.combo = 0;
     }
   }
 
@@ -654,7 +1113,6 @@ button:hover {
 
     if (remaining) return false;
 
-    // 공 멈추기
     running = false;
     waitingForLaunch = true;
 
@@ -663,18 +1121,20 @@ button:hover {
       animationId = null;
     }
 
-    // 다음 스테이지
     stage++;
 
+    // 스테이지에 맞춰 게임판과 벽돌 크기 변경
     createBricks();
+
+    // 새 게임판에 맞춰 공 초기화
     resetBall();
+
+    powerups = [];
+
     updateScore();
 
-    const currentPattern =
-      patternNames[(stage - 1) % 5];
-
     message.textContent =
-      `STAGE ${stage}! ${currentPattern} 등장! 화면을 클릭해 공을 발사하세요.`;
+      `STAGE ${stage}! 벽돌이 더 많아졌습니다! 화면을 클릭해 공을 발사하세요.`;
 
     startButton.textContent = "다음 스테이지 시작";
 
@@ -702,6 +1162,17 @@ button:hover {
       "GAME OVER! 다시 도전해 보세요.";
 
     startButton.textContent = "다시 도전";
+
+    finalScore.textContent =
+      `최종 점수: ${score}`;
+
+    gameOverPanel.classList.add("show");
+
+    playerName.value = "";
+    saveButton.disabled = false;
+    saveButton.textContent = "점수 저장";
+    saveMessage.textContent = "";
+    scoreSaved = false;
   }
 
   // ==========================================
@@ -718,45 +1189,53 @@ button:hover {
 
     movePaddle();
 
-    // 시간이 지날수록 공 가속
-    applyBallSpeed();
+    updatePaddleSize();
+    updatePowerups();
 
-    // 공 이동
-    ball.x += ball.dx;
-    ball.y += ball.dy;
+    for (let i = balls.length - 1; i >= 0; i--) {
 
-    // 오른쪽 벽 충돌
-    if (ball.x + ball.radius >= W) {
-      ball.x = W - ball.radius;
-      ball.dx = -Math.abs(ball.dx);
+      const ball = balls[i];
+
+      applyBallSpeed(ball);
+
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+
+      // 오른쪽 벽 충돌
+      if (ball.x + ball.radius >= W) {
+        ball.x = W - ball.radius;
+        ball.dx = -Math.abs(ball.dx);
+      }
+
+      // 왼쪽 벽 충돌
+      if (ball.x - ball.radius <= 0) {
+        ball.x = ball.radius;
+        ball.dx = Math.abs(ball.dx);
+      }
+
+      // 위쪽 벽 충돌
+      if (ball.y - ball.radius <= 0) {
+        ball.y = ball.radius;
+        ball.dy = Math.abs(ball.dy);
+      }
+
+      checkPaddleCollision(ball);
+
+      // 공이 바닥에 떨어짐
+      if (ball.y - ball.radius > H) {
+        balls.splice(i, 1);
+        continue;
+      }
+
+      checkBrickCollision(ball);
     }
 
-    // 왼쪽 벽 충돌
-    if (ball.x - ball.radius <= 0) {
-      ball.x = ball.radius;
-      ball.dx = Math.abs(ball.dx);
-    }
-
-    // 위쪽 벽 충돌
-    if (ball.y - ball.radius <= 0) {
-      ball.y = ball.radius;
-      ball.dy = Math.abs(ball.dy);
-    }
-
-    // 패들 충돌
-    checkPaddleCollision();
-
-    // 공이 바닥에 떨어짐
-    if (ball.y - ball.radius > H) {
+    if (balls.length === 0) {
       loseLife();
       draw();
       return;
     }
 
-    // 벽돌 충돌
-    checkBrickCollision();
-
-    // 스테이지 클리어 확인
     if (checkWin()) {
       return;
     }
@@ -773,12 +1252,10 @@ button:hover {
   function startGame() {
     if (running) return;
 
-    // 게임 오버 상태라면 초기화
     if (lives <= 0) {
       resetGame();
     }
 
-    // 공 발사
     if (waitingForLaunch) {
       launchBall();
     }
@@ -804,7 +1281,10 @@ button:hover {
     gameStartedAt = null;
     pointerX = null;
 
-    paddle.x = W / 2 - paddle.width / 2;
+    powerups = [];
+
+    paddle.width = paddle.originalWidth;
+    paddleExtendedUntil = 0;
 
     createBricks();
     resetBall();
@@ -816,7 +1296,126 @@ button:hover {
 
     startButton.textContent = "게임 시작";
 
+    gameOverPanel.classList.remove("show");
+
     draw();
+  }
+
+  // ==========================================
+  // 랭킹 불러오기
+  // ==========================================
+
+  function getRanking() {
+    try {
+      const saved = localStorage.getItem(RANKING_KEY);
+
+      if (!saved) return [];
+
+      const parsed = JSON.parse(saved);
+
+      if (!Array.isArray(parsed)) return [];
+
+      return parsed
+        .filter(item =>
+          item &&
+          typeof item.name === "string" &&
+          Number.isFinite(Number(item.score))
+        )
+        .map(item => ({
+          name: item.name.slice(0, 10) || "PLAYER",
+          score: Math.max(0, Math.floor(Number(item.score)))
+        }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+
+    } catch (error) {
+      return [];
+    }
+  }
+
+  // ==========================================
+  // 랭킹 화면 표시
+  // ==========================================
+
+  function renderRanking() {
+    const ranking = getRanking();
+
+    rankingList.innerHTML = "";
+
+    if (ranking.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "ranking-empty";
+      empty.textContent = "아직 등록된 기록이 없습니다.";
+      rankingList.appendChild(empty);
+      return;
+    }
+
+    ranking.forEach((item, index) => {
+
+      const row = document.createElement("div");
+      row.className = "ranking-row";
+
+      const rank = document.createElement("span");
+      rank.className = "ranking-rank";
+      rank.textContent = `#${index + 1}`;
+
+      const name = document.createElement("span");
+      name.className = "ranking-name";
+      name.textContent = item.name;
+
+      const points = document.createElement("span");
+      points.className = "ranking-score";
+      points.textContent = item.score.toLocaleString("ko-KR");
+
+      row.appendChild(rank);
+      row.appendChild(name);
+      row.appendChild(points);
+
+      rankingList.appendChild(row);
+    });
+  }
+
+  // ==========================================
+  // 랭킹 저장
+  // ==========================================
+
+  function saveRanking() {
+    if (scoreSaved) return;
+
+    const name =
+      playerName.value.trim().slice(0, 10) || "PLAYER";
+
+    const ranking = getRanking();
+
+    ranking.push({
+      name: name,
+      score: score
+    });
+
+    ranking.sort((a, b) => b.score - a.score);
+
+    const topFive = ranking.slice(0, 5);
+
+    try {
+      localStorage.setItem(
+        RANKING_KEY,
+        JSON.stringify(topFive)
+      );
+
+      scoreSaved = true;
+
+      saveButton.disabled = true;
+      saveButton.textContent = "저장 완료";
+
+      saveMessage.textContent =
+        "랭킹에 점수가 저장되었습니다.";
+
+      renderRanking();
+
+    } catch (error) {
+      saveMessage.textContent =
+        "점수를 저장할 수 없습니다.";
+    }
   }
 
   // ==========================================
@@ -840,7 +1439,6 @@ button:hover {
 
     movePaddle();
 
-    // 스테이지 클리어 후 화면 클릭 시 재발사
     if (waitingForLaunch && lives > 0) {
       launchBall();
     }
@@ -893,9 +1491,9 @@ button:hover {
       Math.min(W - paddle.width, paddle.x)
     );
 
-    if (waitingForLaunch) {
-      ball.x = paddle.x + paddle.width / 2;
-      ball.y = paddle.y - 15;
+    if (waitingForLaunch && balls.length === 1) {
+      balls[0].x = paddle.x + paddle.width / 2;
+      balls[0].y = paddle.y - 15;
     }
 
     if (!running) {
@@ -909,6 +1507,13 @@ button:hover {
 
   startButton.addEventListener("click", startGame);
   resetButton.addEventListener("click", resetGame);
+  saveButton.addEventListener("click", saveRanking);
+
+  playerName.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !saveButton.disabled) {
+      saveRanking();
+    }
+  });
 
   // ==========================================
   // 최초 실행
@@ -917,6 +1522,7 @@ button:hover {
   createBricks();
   resetBall();
   updateScore();
+  renderRanking();
   draw();
 
 })();
