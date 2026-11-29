@@ -21,7 +21,7 @@
     "games/brick-breaker.html",
     "games/reaction.html",
     "games/omok.html",
-    "games/snake.html",
+    "games/flappy_bird.html",
     "games/neon-shooter.html",
     "games/chess.html",
     "games/minesweeper.html"
