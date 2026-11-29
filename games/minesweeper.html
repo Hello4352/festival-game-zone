@@ -37,7 +37,7 @@ body {
   font-family: Arial, "Malgun Gothic", sans-serif;
 }
 
-button {
+button, input {
   font: inherit;
 }
 
@@ -303,6 +303,75 @@ h1 {
   cursor: pointer;
 }
 
+.rank-entry {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 17px;
+  padding: 14px;
+  border: 1px solid rgba(245,202,112,0.25);
+  border-radius: 10px;
+  background: rgba(5,11,21,0.45);
+}
+
+.rank-entry.show {
+  display: flex;
+}
+
+.rank-entry-title {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.rank-entry-description {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.rank-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.rank-name-input {
+  min-width: 0;
+  flex: 1;
+  padding: 11px 12px;
+  color: var(--text);
+  background: #0b1424;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px;
+  outline: none;
+  font-size: 13px;
+}
+
+.rank-name-input:focus {
+  border-color: var(--gold);
+}
+
+.rank-name-input::placeholder {
+  color: #64738b;
+}
+
+.rank-save-btn {
+  padding: 10px 16px;
+  color: #171008;
+  background: linear-gradient(135deg, #fff0bb, #e9b94e);
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rank-save-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .board-frame {
   width: 100%;
   padding: 10px;
@@ -426,6 +495,104 @@ h1 {
   font-size: 14px;
 }
 
+/* 게임판 아래에 배치된 랭킹 */
+.ranking-panel {
+  margin-top: 22px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: rgba(5, 11, 21, 0.48);
+}
+
+.ranking-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ranking-title {
+  color: var(--gold-light);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.ranking-level {
+  color: var(--neon);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ranking-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 75px;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid rgba(255,255,255,0.055);
+  border-radius: 8px;
+  background: rgba(255,255,255,0.025);
+}
+
+.ranking-row.first {
+  border-color: rgba(245,202,112,0.3);
+  background: rgba(245,202,112,0.07);
+}
+
+.rank-number {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.ranking-row:not(.first) .rank-number {
+  color: var(--muted);
+}
+
+.rank-player {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: bold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-time {
+  color: var(--neon);
+  font-family: "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: right;
+}
+
+.ranking-empty {
+  padding: 22px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  border: 1px dashed rgba(255,255,255,0.1);
+  border-radius: 8px;
+}
+
+.ranking-guide {
+  margin-top: 12px;
+  color: #65748c;
+  font-size: 10px;
+  text-align: center;
+}
+
 .guide {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -524,6 +691,18 @@ h1 {
   .legend {
     gap: 11px;
   }
+
+  .ranking-panel {
+    padding: 12px 9px;
+  }
+
+  .rank-input-row {
+    flex-direction: column;
+  }
+
+  .rank-save-btn {
+    min-height: 40px;
+  }
 }
 </style>
 </head>
@@ -588,6 +767,28 @@ h1 {
     <section class="result-panel" id="resultPanel">
       <div class="result-title" id="resultTitle">게임 종료</div>
       <div class="result-description" id="resultDescription"></div>
+
+      <div class="rank-entry" id="rankEntry">
+        <div class="rank-entry-title">🏆 TOP 5 기록 등록</div>
+        <div class="rank-entry-description" id="rankEntryDescription">
+          이름을 입력하고 기록을 저장하세요.
+        </div>
+
+        <div class="rank-input-row">
+          <input
+            type="text"
+            class="rank-name-input"
+            id="rankNameInput"
+            maxlength="10"
+            placeholder="이름 입력 (최대 10자)"
+            autocomplete="off"
+          >
+          <button class="rank-save-btn" id="rankSaveBtn">
+            기록 저장
+          </button>
+        </div>
+      </div>
+
       <button class="result-play" id="resultPlay">다시 도전하기</button>
     </section>
 
@@ -602,6 +803,20 @@ h1 {
       <span><span class="legend-icon">🚩</span> 깃발</span>
       <span><span class="legend-icon">1~8</span> 주변 지뢰 수</span>
     </div>
+
+    <!-- 랭킹을 게임판 아래로 이동 -->
+    <section class="ranking-panel">
+      <div class="ranking-heading">
+        <div class="ranking-title">🏆 TOP 5 RANKING</div>
+        <div class="ranking-level" id="rankingLevel">초급</div>
+      </div>
+
+      <div class="ranking-list" id="rankingList"></div>
+
+      <div class="ranking-guide">
+        클리어 시간이 짧을수록 높은 순위를 차지합니다.
+      </div>
+    </section>
 
     <section class="guide">
       <div class="guide-item">
@@ -645,6 +860,13 @@ h1 {
   const resultDescription = $("resultDescription");
   const resultPlay = $("resultPlay");
 
+  const rankEntry = $("rankEntry");
+  const rankEntryDescription = $("rankEntryDescription");
+  const rankNameInput = $("rankNameInput");
+  const rankSaveBtn = $("rankSaveBtn");
+  const rankingLevel = $("rankingLevel");
+  const rankingList = $("rankingList");
+
   const DIFFICULTIES = {
     easy: {
       name: "초급",
@@ -666,7 +888,7 @@ h1 {
     }
   };
 
-  const RECORD_KEY = "casino_minesweeper_records_v1";
+  const RANKING_KEY = "casino_minesweeper_rankings_v1";
 
   let level = "easy";
   let config = DIFFICULTIES[level];
@@ -683,31 +905,53 @@ h1 {
   let flagMode = false;
   let explodedIndex = -1;
 
-  let records = loadRecords();
+  let pendingTime = null;
 
-  function loadRecords() {
+  let rankings = loadRankings();
+
+  function loadRankings() {
+    const empty = {
+      easy: [],
+      medium: [],
+      hard: []
+    };
+
     try {
-      const saved = JSON.parse(localStorage.getItem(RECORD_KEY));
+      const saved = JSON.parse(localStorage.getItem(RANKING_KEY));
 
-      return {
-        easy: saved?.easy ?? null,
-        medium: saved?.medium ?? null,
-        hard: saved?.hard ?? null
-      };
+      if (!saved || typeof saved !== "object") {
+        return empty;
+      }
+
+      for (const key of Object.keys(empty)) {
+        if (Array.isArray(saved[key])) {
+          empty[key] = saved[key]
+            .filter((item) =>
+              item &&
+              typeof item.name === "string" &&
+              Number.isFinite(item.time) &&
+              item.time >= 0
+            )
+            .sort((a, b) => a.time - b.time)
+            .slice(0, 5);
+        }
+      }
+
+      return empty;
+
     } catch (error) {
-      return {
-        easy: null,
-        medium: null,
-        hard: null
-      };
+      return empty;
     }
   }
 
-  function saveRecords() {
+  function saveRankings() {
     try {
-      localStorage.setItem(RECORD_KEY, JSON.stringify(records));
+      localStorage.setItem(
+        RANKING_KEY,
+        JSON.stringify(rankings)
+      );
     } catch (error) {
-      console.warn("기록을 저장하지 못했습니다.", error);
+      console.warn("랭킹을 저장하지 못했습니다.", error);
     }
   }
 
@@ -732,10 +976,68 @@ h1 {
 
     timerElement.textContent = formatTime(elapsed);
 
-    const best = records[level];
+    const currentRanking = rankings[level];
+    const best = currentRanking.length > 0
+      ? currentRanking[0].time
+      : null;
 
     bestTimeElement.textContent =
       best === null ? "--:--" : formatTime(best);
+  }
+
+  function renderRanking() {
+    const currentRanking = rankings[level];
+
+    rankingLevel.textContent = config.name;
+    rankingList.innerHTML = "";
+
+    if (currentRanking.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "ranking-empty";
+      empty.textContent = "아직 등록된 기록이 없습니다.";
+      rankingList.appendChild(empty);
+      updateStats();
+      return;
+    }
+
+    currentRanking.forEach((record, index) => {
+      const row = document.createElement("div");
+      row.className = "ranking-row";
+
+      if (index === 0) {
+        row.classList.add("first");
+      }
+
+      const number = document.createElement("div");
+      number.className = "rank-number";
+      number.textContent = (index + 1) + "위";
+
+      const name = document.createElement("div");
+      name.className = "rank-player";
+      name.textContent = record.name;
+
+      const time = document.createElement("div");
+      time.className = "rank-time";
+      time.textContent = formatTime(record.time);
+
+      row.appendChild(number);
+      row.appendChild(name);
+      row.appendChild(time);
+
+      rankingList.appendChild(row);
+    });
+
+    updateStats();
+  }
+
+  function qualifiesForRanking(time) {
+    const currentRanking = rankings[level];
+
+    if (currentRanking.length < 5) {
+      return true;
+    }
+
+    return time < currentRanking[currentRanking.length - 1].time;
   }
 
   function setStatus(message, type = "") {
@@ -807,11 +1109,17 @@ h1 {
     state = "ready";
     firstClick = true;
     explodedIndex = -1;
+    pendingTime = null;
 
     stopTimer();
     setFlagMode(false);
 
     resultPanel.classList.remove("show");
+    rankEntry.classList.remove("show");
+    rankSaveBtn.disabled = false;
+    rankNameInput.disabled = false;
+    rankNameInput.value = "";
+
     setStatus("칸을 선택해 게임을 시작하세요. 첫 클릭은 안전합니다!");
 
     boardElement.className = "board " + level;
@@ -845,6 +1153,7 @@ h1 {
 
     boardElement.appendChild(fragment);
 
+    renderRanking();
     updateStats();
   }
 
@@ -1057,16 +1366,9 @@ h1 {
         }
       }
 
-      let newRecord = false;
+      pendingTime = elapsed;
 
-      if (
-        records[level] === null ||
-        elapsed < records[level]
-      ) {
-        records[level] = elapsed;
-        saveRecords();
-        newRecord = true;
-      }
+      const canRank = qualifiesForRanking(pendingTime);
 
       setStatus(
         "축하합니다! 모든 안전한 칸을 찾았습니다.",
@@ -1074,13 +1376,30 @@ h1 {
       );
 
       resultTitle.textContent = "🏆 CLEAR!";
+
       resultDescription.textContent =
         formatTime(elapsed) +
         " · " +
-        (newRecord ? "신기록 달성!" : "최고 기록에 도전하세요!");
+        (canRank
+          ? "TOP 5에 도전할 수 있습니다!"
+          : "아쉽지만 현재 TOP 5 기록에는 들지 못했습니다.");
+
+      if (canRank) {
+        rankEntry.classList.add("show");
+        rankEntryDescription.textContent =
+          "현재 기록 " + formatTime(elapsed) +
+          " · 이름을 입력하고 저장하세요.";
+
+        rankNameInput.value = "";
+        rankNameInput.disabled = false;
+        rankSaveBtn.disabled = false;
+      } else {
+        rankEntry.classList.remove("show");
+      }
 
     } else {
       state = "lost";
+      pendingTime = null;
 
       // 모든 지뢰 공개
       for (let i = 0; i < cells.length; i++) {
@@ -1098,12 +1417,52 @@ h1 {
       resultDescription.textContent =
         "기록: " + formatTime(elapsed) +
         " · 다음 도전에서는 성공해 보세요!";
+
+      rankEntry.classList.remove("show");
     }
 
     renderAll();
     updateStats();
 
     resultPanel.classList.add("show");
+  }
+
+  function saveRanking() {
+    if (pendingTime === null || state !== "won") return;
+
+    const name = rankNameInput.value.trim() || "PLAYER";
+
+    if (!qualifiesForRanking(pendingTime)) {
+      rankEntry.classList.remove("show");
+      resultDescription.textContent =
+        formatTime(pendingTime) +
+        " · 다른 기록이 등록되어 TOP 5에서 제외되었습니다.";
+      return;
+    }
+
+    const newRecord = {
+      name: name.slice(0, 10),
+      time: pendingTime
+    };
+
+    rankings[level].push(newRecord);
+
+    rankings[level].sort((a, b) => a.time - b.time);
+    rankings[level] = rankings[level].slice(0, 5);
+
+    saveRankings();
+
+    rankSaveBtn.disabled = true;
+    rankNameInput.disabled = true;
+    rankEntryDescription.textContent =
+      "기록이 성공적으로 저장되었습니다!";
+
+    pendingTime = null;
+
+    renderRanking();
+
+    resultDescription.textContent =
+      formatTime(elapsed) + " · 랭킹에 기록이 저장되었습니다!";
   }
 
   function changeDifficulty(nextLevel) {
@@ -1173,6 +1532,15 @@ h1 {
 
   // 결과 화면에서 다시 도전
   resultPlay.addEventListener("click", createBoard);
+
+  // 랭킹 기록 저장
+  rankSaveBtn.addEventListener("click", saveRanking);
+
+  rankNameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      saveRanking();
+    }
+  });
 
   // 처음 실행
   createBoard();
