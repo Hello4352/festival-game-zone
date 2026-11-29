@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b18">
 <title>CASINO - 2048</title>
 
 <style>
@@ -67,6 +68,10 @@ h1 {
   font-size: 22px;
 }
 
+.board-wrap {
+  position: relative;
+}
+
 .board {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -115,7 +120,7 @@ h1 {
   margin: 13px 0 18px;
 }
 
-/* 최고 기록 TOP 5 */
+/* 랭킹 TOP 5 */
 .records {
   background: #17253a;
   border: 1px solid #a68b53;
@@ -170,13 +175,15 @@ h1 {
   text-align: center;
 }
 
-.record-date {
-  color: #aebbd0;
-  font-size: 12px;
+.record-name {
+  color: #dce8ff;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .record-score {
-  color: #fff0bb;
+  color: #69eaff;
   font-size: 17px;
   font-weight: bold;
   font-variant-numeric: tabular-nums;
@@ -189,6 +196,7 @@ h1 {
   padding: 15px 5px;
 }
 
+/* 버튼 */
 .actions {
   display: flex;
   justify-content: center;
@@ -210,6 +218,11 @@ h1 {
   background: #8a652b;
 }
 
+.action:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
 .message {
   min-height: 25px;
   margin: 15px 0;
@@ -223,6 +236,80 @@ h1 {
   margin-top: 22px;
   color: #c4b58f;
   text-decoration: none;
+}
+
+/* 게임 종료 화면 */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(4, 8, 23, .91);
+  backdrop-filter: blur(5px);
+  border-radius: 15px;
+  overflow-y: auto;
+}
+
+.overlay.show {
+  display: flex;
+}
+
+.panel {
+  width: 100%;
+  max-width: 360px;
+  padding: 20px 16px;
+  border: 1px solid #a68b53;
+  border-radius: 16px;
+  background: #17253a;
+  box-shadow: 0 0 25px #d3a94b22;
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  color: #f5ca70;
+  font-size: 24px;
+}
+
+.panel p {
+  color: #b8c2d4;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.final-score {
+  color: #69eaff !important;
+  font-size: 21px !important;
+  font-weight: bold;
+}
+
+.name-input {
+  width: 100%;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid #a68b53;
+  border-radius: 9px;
+  background: #080f25;
+  color: white;
+  font-size: 16px;
+  text-align: center;
+  outline: none;
+}
+
+.name-input:focus {
+  border-color: #f5ca70;
+}
+
+.panel-buttons {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.panel-buttons .action {
+  width: 100%;
 }
 
 @media (max-width: 380px) {
@@ -265,7 +352,36 @@ h1 {
     </div>
   </div>
 
-  <div class="board" id="board"></div>
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+
+    <!-- 게임 종료 오버레이 -->
+    <div class="overlay" id="gameOverOverlay">
+      <div class="panel">
+        <h2>GAME OVER</h2>
+        <p class="final-score" id="finalScore">최종 점수: 0</p>
+        <p>랭킹에 기록할 이름을 입력하세요.</p>
+
+        <input
+          class="name-input"
+          id="playerName"
+          maxlength="10"
+          placeholder="PLAYER"
+          autocomplete="off"
+        >
+
+        <div class="panel-buttons">
+          <button class="action" id="saveButton">
+            점수 저장
+          </button>
+
+          <button class="action" id="retryButton">
+            다시 도전
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="drag-hint">
     보드를 원하는 방향으로 드래그하세요
@@ -273,8 +389,8 @@ h1 {
 
   <section class="records">
     <div class="records-header">
-      <h2>BEST RECORDS</h2>
-      <span>TOP 5</span>
+      <h2>🏆 TOP 5 RANKING</h2>
+      <span>BEST 5</span>
     </div>
 
     <ol class="record-list" id="recordList"></ol>
@@ -303,40 +419,81 @@ const bestElement = document.getElementById("best");
 const messageElement = document.getElementById("message");
 const recordListElement = document.getElementById("recordList");
 
-const RECORDS_KEY = "casino2048BestScores";
+const gameOverOverlay = document.getElementById("gameOverOverlay");
+const finalScoreElement = document.getElementById("finalScore");
+const playerNameInput = document.getElementById("playerName");
+const saveButton = document.getElementById("saveButton");
+
+const RECORDING_KEY = "casino2048Top5";
+const LEGACY_RECORDS_KEY = "casino2048BestScores";
 const LEGACY_BEST_KEY = "casino2048Best";
 
 let board;
-let score;
+let score = 0;
 let records = [];
 let best = 0;
 let gameOver = false;
 let hasMoved = false;
 let recordSaved = false;
 
-// 기존 최고 기록을 유지하면서 TOP 5 불러오기
-function loadRecords() {
+// 랭킹 불러오기
+function getRanking() {
   try {
-    const saved = JSON.parse(
-      localStorage.getItem(RECORDS_KEY) || "[]"
+    const data = JSON.parse(
+      localStorage.getItem(RECORDING_KEY) || "[]"
     );
 
-    if (Array.isArray(saved)) {
-      records = saved
-        .filter(item =>
-          item &&
-          Number.isFinite(Number(item.score)) &&
-          Number(item.score) >= 0
-        )
-        .map(item => ({
-          score: Math.floor(Number(item.score)),
-          date: typeof item.date === "string"
-            ? item.date
-            : "이전 기록"
-        }));
+    if (!Array.isArray(data)) return [];
+
+    return data
+      .filter(item =>
+        item &&
+        Number.isFinite(Number(item.score)) &&
+        Number(item.score) >= 0
+      )
+      .map(item => ({
+        name: String(item.name || "PLAYER").slice(0, 10),
+        score: Math.floor(Number(item.score)),
+        date: item.date || ""
+      }));
+
+  } catch {
+    return [];
+  }
+}
+
+// 기존 기록 가져오기
+function loadRanking() {
+  records = getRanking();
+
+  // 이전 버전 TOP 5 기록 가져오기
+  try {
+    const oldRecords = JSON.parse(
+      localStorage.getItem(LEGACY_RECORDS_KEY) || "[]"
+    );
+
+    if (Array.isArray(oldRecords)) {
+      oldRecords.forEach(item => {
+        const oldScore = Number(item.score);
+
+        if (
+          Number.isFinite(oldScore) &&
+          oldScore >= 0 &&
+          !records.some(record =>
+            record.score === Math.floor(oldScore) &&
+            record.name === "PLAYER"
+          )
+        ) {
+          records.push({
+            name: "PLAYER",
+            score: Math.floor(oldScore),
+            date: item.date || "이전 기록"
+          });
+        }
+      });
     }
 
-    // 기존 버전의 BEST 기록 가져오기
+    // 이전 버전의 최고 점수 가져오기
     const oldBest =
       Number(localStorage.getItem(LEGACY_BEST_KEY)) || 0;
 
@@ -344,31 +501,33 @@ function loadRecords() {
       ? Math.max(...records.map(item => item.score))
       : 0;
 
-    if (oldBest > currentBest && oldBest > 0) {
+    if (
+      oldBest > currentBest &&
+      oldBest > 0
+    ) {
       records.push({
-        score: oldBest,
+        name: "PLAYER",
+        score: Math.floor(oldBest),
         date: "이전 최고 기록"
       });
     }
 
   } catch (error) {
-    console.warn("기록을 불러올 수 없습니다.", error);
-    records = [];
+    console.warn("이전 기록을 불러오지 못했습니다.", error);
   }
 
-  sortRecords();
-  saveRecords();
+  renderRanking();
 }
 
-// 기록 정렬
-function sortRecords() {
+// 랭킹 정렬
+function sortRanking() {
   records.sort((a, b) => b.score - a.score);
   records = records.slice(0, 5);
 }
 
-// 기록 저장
-function saveRecords() {
-  sortRecords();
+// 랭킹 저장
+function saveRanking() {
+  sortRanking();
 
   best = records.length > 0
     ? records[0].score
@@ -376,7 +535,7 @@ function saveRecords() {
 
   try {
     localStorage.setItem(
-      RECORDS_KEY,
+      RECORDING_KEY,
       JSON.stringify(records)
     );
 
@@ -386,21 +545,23 @@ function saveRecords() {
     );
 
   } catch (error) {
-    console.warn("기록을 저장할 수 없습니다.", error);
+    console.warn("랭킹 저장에 실패했습니다.", error);
+    messageElement.textContent = "기록을 저장하지 못했습니다.";
   }
 
-  renderRecords();
+  renderRanking();
 }
 
-// TOP 5 화면 표시
-function renderRecords() {
+// 랭킹 화면 표시
+function renderRanking() {
+  sortRanking();
   recordListElement.replaceChildren();
 
   best = records.length > 0
     ? records[0].score
     : 0;
 
-  bestElement.textContent = best;
+  bestElement.textContent = best.toLocaleString("ko-KR");
 
   if (records.length === 0) {
     const empty = document.createElement("li");
@@ -410,46 +571,65 @@ function renderRecords() {
     return;
   }
 
-  records.forEach((record, index) => {
-    const item = document.createElement("li");
-    item.className = "record-item";
+  records.forEach((item, index) => {
+    const row = document.createElement("li");
+    row.className = "record-item";
 
     const rank = document.createElement("span");
     rank.className = "record-rank";
     rank.textContent = `${index + 1}위`;
 
-    const date = document.createElement("span");
-    date.className = "record-date";
-    date.textContent = record.date;
+    const name = document.createElement("span");
+    name.className = "record-name";
+    name.textContent = item.name;
 
-    const scoreText = document.createElement("strong");
-    scoreText.className = "record-score";
-    scoreText.textContent =
-      record.score.toLocaleString("ko-KR");
+    const points = document.createElement("strong");
+    points.className = "record-score";
+    points.textContent = Number(item.score).toLocaleString("ko-KR");
 
-    item.append(rank, date, scoreText);
-    recordListElement.appendChild(item);
+    row.append(rank, name, points);
+    recordListElement.appendChild(row);
   });
 }
 
-// 새로운 기록 등록
+// 현재 점수 저장
 function saveCurrentRecord() {
   if (recordSaved || !hasMoved) return;
 
-  recordSaved = true;
-
-  const today = new Date().toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  });
+  const name =
+    playerNameInput.value.trim().slice(0, 10) || "PLAYER";
 
   records.push({
-    score: score,
-    date: today
+    name,
+    score,
+    date: Date.now()
   });
 
-  saveRecords();
+  saveRanking();
+
+  recordSaved = true;
+  saveButton.disabled = true;
+  saveButton.textContent = "저장 완료";
+
+  messageElement.textContent = "랭킹에 기록이 저장되었습니다!";
+}
+
+// 게임 종료
+function endGame() {
+  if (gameOver) return;
+
+  gameOver = true;
+
+  finalScoreElement.textContent =
+    `최종 점수: ${score.toLocaleString("ko-KR")}`;
+
+  gameOverOverlay.classList.add("show");
+
+  saveButton.disabled = false;
+  saveButton.textContent = "점수 저장";
+
+  playerNameInput.value = "";
+  messageElement.textContent = "GAME OVER!";
 }
 
 // 새 게임
@@ -463,6 +643,11 @@ function newGame() {
   gameOver = false;
   hasMoved = false;
   recordSaved = false;
+
+  gameOverOverlay.classList.remove("show");
+
+  saveButton.disabled = false;
+  saveButton.textContent = "점수 저장";
 
   messageElement.textContent =
     "같은 숫자를 합쳐 2048을 만들어 보세요!";
@@ -507,8 +692,8 @@ function render() {
     boardElement.appendChild(cell);
   });
 
-  scoreElement.textContent = score;
-  bestElement.textContent = best;
+  scoreElement.textContent = score.toLocaleString("ko-KR");
+  bestElement.textContent = best.toLocaleString("ko-KR");
 }
 
 // 한 줄 밀기 및 합치기
@@ -591,13 +776,7 @@ function move(direction) {
   }
 
   if (!canMove()) {
-    gameOver = true;
-
-    saveCurrentRecord();
-
-    messageElement.textContent =
-      "게임 종료! 새 게임을 눌러 다시 도전하세요.";
-
+    endGame();
     render();
   }
 }
@@ -629,6 +808,8 @@ let dragStartY = 0;
 let activePointerId = null;
 
 boardElement.addEventListener("pointerdown", event => {
+  if (gameOver) return;
+
   if (event.pointerType === "mouse" && event.button !== 0) {
     return;
   }
@@ -667,14 +848,21 @@ boardElement.addEventListener("pointercancel", () => {
   activePointerId = null;
 });
 
-// 새 게임 버튼
+// 버튼
 document
   .getElementById("restart")
   .addEventListener("click", newGame);
 
+document
+  .getElementById("retryButton")
+  .addEventListener("click", newGame);
+
+saveButton.addEventListener("click", saveCurrentRecord);
+
 // 최초 실행
-loadRecords();
+loadRanking();
 newGame();
+
 </script>
 
 </body>
