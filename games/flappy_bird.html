@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080d1c">
+<title>CASINO - FLAPPY BIRD</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #080d1c;
+    --panel: #111a2e;
+    --panel2: #0d1528;
+    --gold: #f6c85f;
+    --gold2: #ffe6a0;
+    --muted: #9ba9c3;
+    --line: rgba(246, 200, 95, .24);
+    --mint: #53e0b3;
+  }
+  * { box-sizing: border-box; }
+  html { min-height: 100%; background: var(--bg); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: #f5f7ff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(34, 69, 122, .35), transparent 52%),
+      radial-gradient(ellipse at 50% 85%, rgba(106, 65, 21, .12), transparent 45%),
+      var(--bg);
+  }
+  button, input { font: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  .page {
+    width: min(100% - 28px, 940px);
+    margin: 0 auto;
+    padding: 24px 0 38px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark {
+    display: grid; place-items: center; flex: 0 0 42px; height: 42px;
+    border: 1px solid rgba(246,200,95,.55); border-radius: 13px;
+    color: var(--gold); background: linear-gradient(145deg, rgba(246,200,95,.16), rgba(246,200,95,.03));
+    box-shadow: 0 0 24px rgba(246,200,95,.1); font-size: 21px;
+  }
+  .eyebrow { color: var(--gold); font-size: 10px; font-weight: 900; letter-spacing: .22em; }
+  h1 { margin: 2px 0 0; font-size: clamp(20px, 4vw, 27px); line-height: 1.1; letter-spacing: .04em; }
+  .main-link-wrap { display: flex; justify-content: center; margin-top: 17px; }
+  .main-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 11px 22px; border-radius: 999px;
+    border: 1px solid rgba(246,200,95,.42); background: rgba(246,200,95,.08);
+    color: var(--gold2); text-decoration: none; font-size: 12px; font-weight: 900;
+    letter-spacing: .04em; transition: background .15s, transform .15s;
+  }
+  .main-link:active { transform: scale(.97); background: rgba(246,200,95,.16); }
+  .intro { text-align: center; margin: 0 0 15px; }
+  .intro h2 { color: var(--gold2); font-size: 14px; letter-spacing: .18em; margin: 0 0 5px; }
+  .intro p { color: var(--muted); font-size: 12px; margin: 0; }
+  .game-card, .ranking-card {
+    border: 1px solid var(--line);
+    background: linear-gradient(155deg, rgba(20,31,54,.98), rgba(10,17,32,.98));
+    border-radius: 22px;
+    box-shadow: 0 18px 55px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.035);
+  }
+  .game-card { padding: 15px; }
+  .hud {
+    width: min(100%, 420px); margin: 0 auto 11px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+  }
+  .hud-box {
+    min-width: 0; text-align: center; padding: 8px 5px 7px;
+    border: 1px solid rgba(184,200,230,.12); border-radius: 12px;
+    background: rgba(4,10,22,.45);
+  }
+  .hud-label { display: block; color: #8f9db7; font-size: 9px; font-weight: 900; letter-spacing: .14em; }
+  .hud-value { display: block; margin-top: 2px; color: var(--gold2); font-size: 19px; font-weight: 950; font-variant-numeric: tabular-nums; }
+  .stage-wrap { position: relative; width: min(100%, 420px); margin: 0 auto; }
+  canvas {
+    display: block; width: 100%; height: auto; aspect-ratio: 420 / 640;
+    border: 1px solid rgba(246,200,95,.35); border-radius: 16px;
+    background: #101a33; touch-action: none; user-select: none;
+    box-shadow: 0 0 35px rgba(22,92,135,.13), 0 8px 25px rgba(0,0,0,.28);
+  }
+  .screen-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 18px; border-radius: 16px;
+    background: rgba(4,9,21,.48); backdrop-filter: blur(4px);
+  }
+  .screen-overlay.hidden { display: none; }
+  .dialog {
+    width: min(100%, 300px); text-align: center; padding: 22px 18px 18px;
+    border: 1px solid rgba(246,200,95,.48); border-radius: 19px;
+    background: linear-gradient(150deg, rgba(20,32,57,.98), rgba(8,15,30,.98));
+    box-shadow: 0 18px 60px rgba(0,0,0,.45), 0 0 25px rgba(246,200,95,.09);
+  }
+  .dialog-kicker { color: var(--gold); font-size: 9px; letter-spacing: .25em; font-weight: 950; }
+  .dialog h2 { margin: 7px 0 7px; font-size: 25px; color: #fff0c6; letter-spacing: .06em; }
+  .dialog p { margin: 0 0 15px; color: #b5c1d7; font-size: 12px; line-height: 1.6; }
+  .primary-btn {
+    width: 100%; border: 0; border-radius: 12px; padding: 13px 16px;
+    color: #201707; font-size: 13px; font-weight: 950; letter-spacing: .08em;
+    background: linear-gradient(110deg, #dca83d, #ffe69a 50%, #e6b849);
+    box-shadow: 0 5px 0 #9b6a1f, 0 10px 24px rgba(246,200,95,.16);
+    cursor: pointer;
+  }
+  .primary-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #9b6a1f; }
+  .dialog-note { margin-top: 13px !important; margin-bottom: 0 !important; font-size: 10px !important; color: #8391aa !important; }
+  .score-result { color: var(--gold2); font-size: 34px; font-weight: 1000; font-variant-numeric: tabular-nums; margin: 4px 0 10px; }
+  .name-label { display: block; text-align: left; color: #aebbd1; font-size: 10px; font-weight: 900; letter-spacing: .12em; margin: 12px 0 6px; }
+  .name-input {
+    width: 100%; min-width: 0; border: 1px solid rgba(246,200,95,.35); border-radius: 10px;
+    background: rgba(3,8,18,.8); color: #fff4d5; padding: 11px 12px; outline: none;
+    text-align: center; text-transform: uppercase; font-weight: 850; letter-spacing: .1em;
+  }
+  .name-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(246,200,95,.1); }
+  .save-btn { margin-top: 10px; }
+  .result-message { min-height: 18px; margin: 9px 0 0 !important; color: var(--mint) !important; font-weight: 800; }
+  .ranking-card { margin-top: 15px; padding: 17px; }
+  .ranking-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 13px; }
+  .ranking-eyebrow { color: var(--gold); font-size: 9px; font-weight: 950; letter-spacing: .2em; }
+  .ranking-title { margin: 3px 0 0; font-size: 19px; letter-spacing: .07em; }
+  .ranking-caption { color: #8f9db7; font-size: 10px; text-align: right; }
+  .ranking-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+  .ranking-item {
+    display: grid; grid-template-columns: 34px minmax(0,1fr) auto; align-items: center; gap: 10px;
+    min-height: 48px; padding: 7px 11px; border: 1px solid rgba(177,194,224,.1);
+    border-radius: 11px; background: rgba(4,10,22,.42);
+  }
+  .rank-num { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; color: #9aa8c1; background: rgba(255,255,255,.06); font-size: 12px; font-weight: 950; }
+  .ranking-item:nth-child(1) .rank-num { color: #201707; background: linear-gradient(135deg,#ffe69a,#dca83d); }
+  .ranking-item:nth-child(2) .rank-num { color: #182033; background: linear-gradient(135deg,#f0f4fb,#9caec7); }
+  .ranking-item:nth-child(3) .rank-num { color: #2a160b; background: linear-gradient(135deg,#e9ad78,#a7653c); }
+  .rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #edf2ff; font-size: 13px; font-weight: 850; }
+  .rank-date { display: block; color: #7786a1; font-size: 9px; font-weight: 600; margin-top: 2px; }
+  .rank-score { color: var(--gold2); font-size: 16px; font-weight: 950; font-variant-numeric: tabular-nums; }
+  .ranking-empty { padding: 22px 10px; text-align: center; color: #8795af; font-size: 12px; border: 1px dashed rgba(177,194,224,.18); border-radius: 12px; }
+  .help-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 15px; color: #8795af; font-size: 10px; margin: 13px 0 0; }
+  .help-row b { color: #cbd5e8; }
+  footer { text-align: center; color: #697791; font-size: 9px; letter-spacing: .12em; margin-top: 20px; }
+  @media (min-width: 760px) {
+    .page { padding-top: 30px; }
+    .game-card { padding: 20px; }
+    .ranking-card { padding: 20px 23px; }
+  }
+  @media (max-width: 420px) {
+    .page { width: min(100% - 18px, 940px); padding-top: 14px; }
+    .game-card { padding: 9px; border-radius: 17px; }
+    .ranking-card { padding: 13px; border-radius: 17px; }
+    .hud { gap: 5px; margin-bottom: 8px; }
+    .hud-value { font-size: 17px; }
+    .ranking-title { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">✦</div>
+      <div>
+        <div class="eyebrow">CASINO MINI GAME</div>
+        <h1>FLAPPY BIRD</h1>
+      </div>
+    </div>
+  </header>
+
+  <div class="intro">
+    <h2>FLY THROUGH THE GATES</h2>
+    <p>장애물을 통과하고 최고 점수에 도전하세요.</p>
+  </div>
+
+  <main class="game-card">
+    <section class="hud" aria-label="게임 기록">
+      <div class="hud-box"><span class="hud-label">SCORE</span><span class="hud-value" id="scoreValue">0</span></div>
+      <div class="hud-box"><span class="hud-label">BEST</span><span class="hud-value" id="bestValue">0</span></div>
+      <div class="hud-box"><span class="hud-label">MEDAL</span><span class="hud-value" id="medalValue">—</span></div>
+    </section>
+
+    <div class="stage-wrap">
+      <canvas id="gameCanvas" width="420" height="640" aria-label="플래피 버드 게임 화면"></canvas>
+      <div class="screen-overlay" id="startOverlay">
+        <div class="dialog">
+          <div class="dialog-kicker">CASINO ARCADE</div>
+          <h2>FLAPPY BIRD</h2>
+          <p>터치하거나 스페이스바를 눌러<br>새를 점프시키세요.</p>
+          <button class="primary-btn" id="startButton" type="button">게임 시작</button>
+          <p class="dialog-note">화면 터치 · 클릭 · SPACE</p>
+        </div>
+      </div>
+      <div class="screen-overlay hidden" id="gameOverOverlay">
+        <div class="dialog">
+          <div class="dialog-kicker">GAME OVER</div>
+          <h2>ROUND RESULT</h2>
+          <div class="score-result" id="finalScore">0</div>
+          <p id="resultDescription">최종 점수</p>
+          <div id="recordEntry" hidden>
+            <label class="name-label" for="playerName">RANKING NAME (MAX 10)</label>
+            <input class="name-input" id="playerName" type="text" maxlength="10" value="PLAYER" autocomplete="off" spellcheck="false">
+            <button class="primary-btn save-btn" id="saveScoreButton" type="button">기록 저장</button>
+          </div>
+          <p class="result-message" id="saveMessage" aria-live="polite"></p>
+          <button class="primary-btn" id="retryButton" type="button">다시 도전</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="help-row">
+      <span><b>PC</b> SPACE / ↑ / 클릭</span>
+      <span><b>MOBILE</b> 화면 터치</span>
+      <span><b>TIP</b> 짧게 눌러 점프</span>
+    </div>
+  </main>
+
+  <section class="ranking-card" aria-label="TOP 5 랭킹">
+    <div class="ranking-head">
+      <div>
+        <div class="ranking-eyebrow">CASINO RECORDS</div>
+        <h2 class="ranking-title">TOP 5 RANKING</h2>
+      </div>
+      <div class="ranking-caption">점수가 높을수록<br>상위에 표시됩니다.</div>
+    </div>
+    <ol class="ranking-list" id="rankingList"></ol>
+  </section>
+
+  <div class="main-link-wrap">
+    <a class="main-link" href="../index.html">← 카지노 메인으로 가기</a>
+  </div>
+  <footer>CASINO MINI GAME · FLAPPY BIRD</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const scoreValue = $("scoreValue");
+  const bestValue = $("bestValue");
+  const medalValue = $("medalValue");
+  const startOverlay = $("startOverlay");
+  const gameOverOverlay = $("gameOverOverlay");
+  const startButton = $("startButton");
+  const retryButton = $("retryButton");
+  const finalScore = $("finalScore");
+  const resultDescription = $("resultDescription");
+  const recordEntry = $("recordEntry");
+  const playerName = $("playerName");
+  const saveScoreButton = $("saveScoreButton");
+  const saveMessage = $("saveMessage");
+  const rankingList = $("rankingList");
+
+  const WIDTH = 420;
+  const HEIGHT = 640;
+  const GROUND_Y = 578;
+  const BIRD_X = 112;
+  const BIRD_RADIUS = 15;
+  const PIPE_WIDTH = 68;
+  const PIPE_GAP = 166;
+  const RANKING_KEY = "casinoFlappyBirdTop5_v1";
+
+  let mode = "ready"; // ready | running | over
+  let score = 0;
+  let bestScore = 0;
+  let bird = { x: BIRD_X, y: 290, vy: 0, rotation: 0 };
+  let pipes = [];
+  let particles = [];
+  let groundOffset = 0;
+  let frame = 0;
+  let lastTime = 0;
+  let savedThisRound = false;
+  let rankings = loadRanking();
+  let stars = [];
+
+  function loadRanking() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RANKING_KEY) || "[]");
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter(item => item && typeof item.name === "string" && Number.isFinite(Number(item.score)))
+        .map(item => ({
+          name: item.name.slice(0, 10) || "PLAYER",
+          score: Math.max(0, Math.floor(Number(item.score))),
+          date: typeof item.date === "string" ? item.date : ""
+        }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function saveRanking() {
+    try {
+      localStorage.setItem(RANKING_KEY, JSON.stringify(rankings));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function renderRanking() {
+    rankingList.innerHTML = "";
+    if (rankings.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "ranking-empty";
+      empty.textContent = "아직 등록된 기록이 없습니다. 첫 번째 기록에 도전하세요!";
+      rankingList.appendChild(empty);
+      return;
+    }
+
+    rankings.forEach((entry, index) => {
+      const item = document.createElement("li");
+      item.className = "ranking-item";
+
+      const number = document.createElement("span");
+      number.className = "rank-num";
+      number.textContent = String(index + 1);
+
+      const nameWrap = document.createElement("div");
+      nameWrap.style.minWidth = "0";
+      const name = document.createElement("div");
+      name.className = "rank-name";
+      name.textContent = entry.name;
+      const date = document.createElement("span");
+      date.className = "rank-date";
+      date.textContent = entry.date;
+      nameWrap.append(name, date);
+
+      const points = document.createElement("span");
+      points.className = "rank-score";
+      points.textContent = String(entry.score);
+
+      item.append(number, nameWrap, points);
+      rankingList.appendChild(item);
+    });
+  }
+
+  function qualifiesForRanking(value) {
+    return value > 0 && (rankings.length < 5 || value > rankings[rankings.length - 1].score);
+  }
+
+  function updateHud() {
+    scoreValue.textContent = String(score);
+    bestValue.textContent = String(bestScore);
+    medalValue.textContent = score >= 30 ? "GOLD" : score >= 15 ? "SILVER" : score >= 5 ? "BRONZE" : "—";
+  }
+
+  function resetRound() {
+    score = 0;
+    bird = { x: BIRD_X, y: 290, vy: 0, rotation: 0 };
+    pipes = [];
+    particles = [];
+    frame = 0;
+    groundOffset = 0;
+    savedThisRound = false;
+    pipes.push(makePipe(WIDTH + 80));
+    updateHud();
+  }
+
+  function makePipe(x) {
+    const marginTop = 92;
+    const marginBottom = 92;
+    const available = GROUND_Y - marginTop - marginBottom - PIPE_GAP;
+    const gapY = marginTop + Math.random() * Math.max(1, available);
+    return { x, gapY, passed: false, pulse: Math.random() * Math.PI * 2 };
+  }
+
+  function startGame() {
+    if (mode === "running") return;
+    resetRound();
+    mode = "running";
+    startOverlay.classList.add("hidden");
+    gameOverOverlay.classList.add("hidden");
+    lastTime = performance.now();
+  }
+
+  function flap() {
+    if (mode === "ready") {
+      startGame();
+      bird.vy = -7.4;
+      return;
+    }
+    if (mode !== "running") return;
+    bird.vy = -7.35;
+    burst(bird.x - 10, bird.y + 7, 4, "#ffe39a");
+  }
+
+  function endGame() {
+    if (mode !== "running") return;
+    mode = "over";
+    bestScore = Math.max(bestScore, score);
+    updateHud();
+    finalScore.textContent = String(score);
+    resultDescription.textContent = qualifiesForRanking(score)
+      ? "TOP 5 진입 기록입니다! 이름을 입력해 기록을 저장하세요."
+      : "이번 점수는 TOP 5에 들지 못했어요. 다시 도전해 보세요!";
+    recordEntry.hidden = !qualifiesForRanking(score);
+    playerName.value = "PLAYER";
+    saveMessage.textContent = "";
+    saveScoreButton.disabled = false;
+    saveScoreButton.style.opacity = "1";
+    gameOverOverlay.classList.remove("hidden");
+  }
+
+  function saveCurrentScore() {
+    if (savedThisRound || !qualifiesForRanking(score)) return;
+    const name = (playerName.value.trim().toUpperCase() || "PLAYER").slice(0, 10);
+    const entry = {
+      name,
+      score,
+      date: new Date().toLocaleDateString("ko-KR")
+    };
+    rankings.push(entry);
+    rankings.sort((a, b) => b.score - a.score);
+    rankings = rankings.slice(0, 5);
+
+    if (!saveRanking()) {
+      rankings = loadRanking();
+      saveMessage.textContent = "저장 공간을 사용할 수 없어 기록을 저장하지 못했습니다.";
+      saveMessage.style.color = "#ff9b9b";
+      return;
+    }
+
+    savedThisRound = true;
+    renderRanking();
+    saveMessage.textContent = "기록이 TOP 5에 저장되었습니다!";
+    saveMessage.style.color = "#53e0b3";
+    saveScoreButton.textContent = "저장 완료";
+    saveScoreButton.disabled = true;
+    saveScoreButton.style.opacity = ".65";
+  }
+
+  function burst(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.8 + Math.random() * 2.2;
+      particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 22 + Math.random() * 12, color, size: 1.5 + Math.random() * 2 });
+    }
+  }
+
+  function circleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
+    const nearestX = Math.max(rx, Math.min(cx, rx + rw));
+    const nearestY = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - nearestX;
+    const dy = cy - nearestY;
+    return dx * dx + dy * dy < radius * radius;
+  }
+
+  function update(dt) {
+    frame += dt;
+    groundOffset = (groundOffset + 2.4 * dt) % 42;
+
+    if (mode === "running") {
+      bird.vy += 0.39 * dt;
+      bird.y += bird.vy * dt;
+      bird.rotation = Math.min(1.05, Math.max(-0.55, bird.vy * 0.075));
+
+      // 점수가 오를수록 파이프 이동 속도가 점진적으로 빨라집니다.
+      const pipeSpeed = Math.min(6.2, 2.65 + score * 0.065);
+      for (const pipe of pipes) {
+        pipe.x -= pipeSpeed * dt;
+        pipe.pulse += 0.035 * dt;
+
+        if (!pipe.passed && pipe.x + PIPE_WIDTH < bird.x) {
+          pipe.passed = true;
+          score += 1;
+          updateHud();
+          burst(bird.x + 14, bird.y, 10, "#f6c85f");
+        }
+
+        const topHeight = pipe.gapY;
+        const bottomY = pipe.gapY + PIPE_GAP;
+        if (
+          circleRectCollision(bird.x, bird.y, BIRD_RADIUS - 2, pipe.x, 0, PIPE_WIDTH, topHeight) ||
+          circleRectCollision(bird.x, bird.y, BIRD_RADIUS - 2, pipe.x, bottomY, PIPE_WIDTH, GROUND_Y - bottomY)
+        ) {
+          endGame();
+          break;
+        }
+      }
+
+      if (pipes.length && pipes[pipes.length - 1].x < WIDTH - 205) {
+        pipes.push(makePipe(WIDTH + 25));
+      }
+      pipes = pipes.filter(pipe => pipe.x + PIPE_WIDTH > -10);
+
+      if (bird.y - BIRD_RADIUS < 0 || bird.y + BIRD_RADIUS > GROUND_Y) endGame();
+    } else if (mode === "ready") {
+      bird.y = 290 + Math.sin(frame * 0.045) * 7;
+      bird.rotation = Math.sin(frame * 0.035) * 0.05;
+    }
+
+    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 0.055 * dt;
+      p.life -= dt;
+    });
+  }
+
+  function roundedRect(x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + width, y, x + width, y + height, r);
+    ctx.arcTo(x + width, y + height, x, y + height, r);
+    ctx.arcTo(x, y + height, x, y, r);
+    ctx.arcTo(x, y, x + width, y, r);
+    ctx.closePath();
+  }
+
+  function drawBackground() {
+    const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    gradient.addColorStop(0, "#101b3b");
+    gradient.addColorStop(.58, "#182747");
+    gradient.addColorStop(1, "#263653");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // 별빛
+    for (let i = 0; i < 34; i++) {
+      const x = (i * 113 + 29) % WIDTH;
+      const y = (i * 71 + 23) % 420;
+      const alpha = .28 + .35 * Math.sin(frame * .025 + i);
+      ctx.fillStyle = `rgba(255,232,177,${Math.max(.12, alpha)})`;
+      ctx.fillRect(x, y, i % 5 === 0 ? 2 : 1, i % 5 === 0 ? 2 : 1);
+    }
+
+    // 달빛
+    const moonGlow = ctx.createRadialGradient(325, 112, 4, 325, 112, 75);
+    moonGlow.addColorStop(0, "rgba(255,220,145,.19)");
+    moonGlow.addColorStop(1, "rgba(255,220,145,0)");
+    ctx.fillStyle = moonGlow;
+    ctx.fillRect(240, 25, 170, 170);
+    ctx.beginPath(); ctx.arc(325, 112, 25, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,224,164,.85)"; ctx.fill();
+
+    // 먼 배경 도시 실루엣
+    ctx.fillStyle = "rgba(8,17,37,.48)";
+    for (let i = 0; i < 13; i++) {
+      const x = i * 38 - (groundOffset * .22);
+      const h = 35 + ((i * 29) % 72);
+      ctx.fillRect(x, GROUND_Y - h, 26, h);
+      ctx.fillStyle = "rgba(246,200,95,.13)";
+      for (let wy = GROUND_Y - h + 10; wy < GROUND_Y - 8; wy += 15) {
+        ctx.fillRect(x + 7, wy, 3, 4);
+        ctx.fillRect(x + 17, wy, 3, 4);
+      }
+      ctx.fillStyle = "rgba(8,17,37,.48)";
+    }
+  }
+
+  function drawPipe(pipe) {
+    const x = pipe.x;
+    const topH = pipe.gapY;
+    const bottomY = pipe.gapY + PIPE_GAP;
+    const capH = 19;
+
+    function pipeBody(y, h, isTop) {
+      const g = ctx.createLinearGradient(x, 0, x + PIPE_WIDTH, 0);
+      g.addColorStop(0, "#087e70");
+      g.addColorStop(.22, "#24c59b");
+      g.addColorStop(.52, "#087e70");
+      g.addColorStop(.82, "#075b58");
+      g.addColorStop(1, "#043e45");
+      ctx.fillStyle = g;
+      ctx.fillRect(x + 5, y, PIPE_WIDTH - 10, h);
+      ctx.fillStyle = "rgba(210,255,227,.22)";
+      ctx.fillRect(x + 13, y, 5, h);
+      ctx.fillStyle = "rgba(0,0,0,.19)";
+      ctx.fillRect(x + PIPE_WIDTH - 18, y, 7, h);
+      ctx.strokeStyle = "rgba(179,255,222,.38)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 5.5, y + .5, PIPE_WIDTH - 11, h - 1);
+
+      const capY = isTop ? y + h - capH : y;
+      const cap = ctx.createLinearGradient(x, capY, x + PIPE_WIDTH, capY);
+      cap.addColorStop(0, "#0b8c78"); cap.addColorStop(.45, "#55e4b0"); cap.addColorStop(1, "#087266");
+      ctx.fillStyle = cap;
+      roundedRect(x, capY, PIPE_WIDTH, capH, 5); ctx.fill();
+      ctx.strokeStyle = "rgba(224,255,225,.52)"; ctx.lineWidth = 1; ctx.stroke();
+    }
+
+    pipeBody(0, topH, true);
+    pipeBody(bottomY, GROUND_Y - bottomY, false);
+    ctx.fillStyle = "rgba(246,200,95,.55)";
+    ctx.fillRect(x + 8, pipe.gapY - 2, PIPE_WIDTH - 16, 2);
+    ctx.fillRect(x + 8, bottomY, PIPE_WIDTH - 16, 2);
+  }
+
+  function drawBird() {
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.rotate(bird.rotation);
+
+    // 그림자
+    ctx.fillStyle = "rgba(0,0,0,.18)";
+    ctx.beginPath(); ctx.ellipse(1, 17, 17, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 꼬리
+    ctx.fillStyle = "#d8892f";
+    ctx.beginPath(); ctx.moveTo(-13, 1); ctx.lineTo(-23, -5); ctx.lineTo(-21, 7); ctx.closePath(); ctx.fill();
+
+    // 몸통
+    const body = ctx.createLinearGradient(-13, -15, 13, 16);
+    body.addColorStop(0, "#fff0a6"); body.addColorStop(.48, "#ffd05a"); body.addColorStop(1, "#e89431");
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(0, 0, 17, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,247,196,.7)"; ctx.lineWidth = 1.2; ctx.stroke();
+
+    // 날개
+    ctx.fillStyle = "#e9a13e";
+    ctx.beginPath(); ctx.ellipse(-5, 5 + Math.sin(frame * .45) * 2, 9, 6, -.25, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,226,153,.6)"; ctx.stroke();
+
+    // 눈과 부리
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(8, -5, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#15213a"; ctx.beginPath(); ctx.arc(10, -5, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ff9b45";
+    ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(25, 3); ctx.lineTo(14, 7); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGround() {
+    const ground = ctx.createLinearGradient(0, GROUND_Y, 0, HEIGHT);
+    ground.addColorStop(0, "#b77a35"); ground.addColorStop(.13, "#5a452e"); ground.addColorStop(1, "#201d2a");
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
+    ctx.fillStyle = "#e8bd64"; ctx.fillRect(0, GROUND_Y, WIDTH, 5);
+    ctx.fillStyle = "rgba(255,236,169,.35)"; ctx.fillRect(0, GROUND_Y + 5, WIDTH, 2);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, GROUND_Y + 8, WIDTH, HEIGHT - GROUND_Y - 8); ctx.clip();
+    for (let x = -42 + groundOffset; x < WIDTH + 42; x += 42) {
+      ctx.fillStyle = "rgba(255,218,139,.14)";
+      ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 17); ctx.lineTo(x + 18, GROUND_Y + 17); ctx.lineTo(x + 5, HEIGHT); ctx.lineTo(x - 13, HEIGHT); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 20));
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function draw() {
+    drawBackground();
+    pipes.forEach(drawPipe);
+    drawParticles();
+    drawGround();
+    drawBird();
+
+    if (mode === "running") {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.font = "900 43px system-ui, sans-serif";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(6,13,29,.45)";
+      ctx.strokeText(String(score), WIDTH / 2, 75);
+      ctx.fillStyle = "#fff0c4";
+      ctx.shadowColor = "rgba(246,200,95,.35)"; ctx.shadowBlur = 14;
+      ctx.fillText(String(score), WIDTH / 2, 75);
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(2.2, (now - (lastTime || now)) / 16.6667 || 1);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function fitCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.round(rect.width * dpr));
+    const height = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.setTransform(width / WIDTH, 0, 0, height / HEIGHT, 0, 0);
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    if (mode === "over") return;
+    flap();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.code === "Space" || event.code === "ArrowUp") {
+      if (event.target instanceof HTMLInputElement) return;
+      event.preventDefault();
+      if (mode === "over") return;
+      flap();
+    }
+  });
+
+  startButton.addEventListener("click", startGame);
+  retryButton.addEventListener("click", startGame);
+  saveScoreButton.addEventListener("click", saveCurrentScore);
+  playerName.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") saveCurrentScore();
+  });
+  playerName.addEventListener("input", () => {
+    playerName.value = playerName.value.replace(/[<>]/g, "").slice(0, 10);
+  });
+
+  window.addEventListener("resize", fitCanvas);
+  if ("ResizeObserver" in window) new ResizeObserver(fitCanvas).observe(canvas);
+
+  // 배경 별의 움직임을 위해 초기 상태를 설정합니다.
+  resetRound();
+  bestScore = rankings.reduce((best, entry) => Math.max(best, entry.score), 0);
+  updateHud();
+  renderRanking();
+  fitCanvas();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
