@@ -1,4 +1,4 @@
-  
+
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;800;900&display=swap');
 
 :root {
@@ -39,18 +39,29 @@ button, a {
 .lotto-stage {
   width: min(1240px, 94vw, calc((100svh - 40px) * 16 / 9));
   min-height: 570px;
+
+  /* 버튼 잘림 방지 */
+  height: auto;
   max-height: none;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: auto;
+  overflow: visible;
+
   padding: clamp(20px, 3vw, 42px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
-  overflow: visible;
   text-align: center;
+
   border: 1px solid #92733d;
   border-radius: 22px;
-  background: radial-gradient(ellipse at center, #253149, #0a0e18 75%);
+
+  background: radial-gradient(
+    ellipse at center,
+    #253149,
+    #0a0e18 75%
+  );
+
   box-shadow: 0 0 60px #000;
 }
 
@@ -94,7 +105,8 @@ button, a {
 
 .lotto-main {
   z-index: 1;
-  margin: auto 0;
+  position: relative;
+  margin: 35px 0;
 }
 
 .lotto-eyebrow {
@@ -143,9 +155,16 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
+
   border: 2px solid #68758b;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #44516a, #182236);
+
+  background: radial-gradient(
+    circle at 35% 30%,
+    #44516a,
+    #182236
+  );
+
   color: #e0e6f0;
   font-size: clamp(23px, 4vw, 43px);
   font-weight: 900;
@@ -158,7 +177,14 @@ h1 {
 
 .ball.revealed {
   border: 3px solid #fff2bc;
-  background: radial-gradient(circle at 34% 27%, #fffbdc, #f5ce70 48%, #b77b1e);
+
+  background: radial-gradient(
+    circle at 34% 27%,
+    #fffbdc,
+    #f5ce70 48%,
+    #b77b1e
+  );
+
   color: #33200a;
   box-shadow: 0 0 35px #f5ca70;
   animation: reveal .65s;
@@ -169,14 +195,29 @@ h1 {
 }
 
 @keyframes spin {
-  from { transform: translateY(-3px) rotate(-5deg); }
-  to { transform: translateY(3px) rotate(5deg); }
+  from {
+    transform: translateY(-3px) rotate(-5deg);
+  }
+
+  to {
+    transform: translateY(3px) rotate(5deg);
+  }
 }
 
 @keyframes reveal {
-  0% { transform: scale(.1); opacity: 0; }
-  70% { transform: scale(1.25); }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(.1);
+    opacity: 0;
+  }
+
+  70% {
+    transform: scale(1.25);
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .status {
@@ -187,27 +228,47 @@ h1 {
   font-weight: 700;
 }
 
-/* 추첨 버튼 */
+/* =====================================
+   추첨 버튼
+===================================== */
+
 .start-button {
   display: block !important;
   visibility: visible !important;
-  opacity: 1 !important;
+
   position: relative;
   z-index: 10;
+
   flex-shrink: 0;
+
+  width: min(350px, 90%);
   min-width: 290px;
   min-height: 60px;
+
+  margin: 22px auto;
   padding: 17px 38px;
-  margin: 0 auto;
+
   border: 0;
   border-radius: 50px;
-  background: linear-gradient(120deg, #fff0ad, #f2c35a, #c88a28);
+
+  background: linear-gradient(
+    120deg,
+    #fff0ad,
+    #f2c35a,
+    #c88a28
+  );
+
   color: #271a06;
   font-size: 18px;
   font-weight: 900;
+
   box-shadow: 0 0 30px #c38b32;
+
   cursor: pointer;
-  transition: transform .2s, box-shadow .2s;
+
+  transition:
+    transform .2s,
+    box-shadow .2s;
 }
 
 .start-button:hover:not(:disabled) {
@@ -216,17 +277,24 @@ h1 {
 }
 
 .start-button:disabled {
-  opacity: .55 !important;
+  opacity: .55;
   cursor: wait;
 }
+
+/* =====================================
+   추첨 결과
+===================================== */
 
 .result-summary {
   width: min(620px, 95%);
   margin: 20px auto 0;
   padding: 16px 18px;
+
   border: 1px solid rgba(245,202,112,.58);
   border-radius: 16px;
+
   background: rgba(9,15,26,.88);
+
   animation: reveal .55s ease;
 }
 
@@ -258,13 +326,22 @@ h1 {
 .summary-number {
   width: 42px;
   height: 42px;
+
   display: grid;
   place-items: center;
+
   border-radius: 50%;
-  background: linear-gradient(140deg, #fff4c8, #eab84f);
+
+  background: linear-gradient(
+    140deg,
+    #fff4c8,
+    #eab84f
+  );
+
   color: #30200a;
   font-size: 16px;
   font-weight: 900;
+
   box-shadow: 0 0 16px rgba(245,202,112,.28);
 }
 
@@ -273,10 +350,15 @@ h1 {
   color: #78869c;
   font-size: 10px;
   letter-spacing: 3px;
+  padding-bottom: 5px;
 }
 
-/* 모바일 화면 */
+/* =====================================
+   모바일 화면
+===================================== */
+
 @media (max-width: 700px) {
+
   body {
     min-height: 100svh;
     padding: 8px;
@@ -286,11 +368,19 @@ h1 {
   .lotto-stage {
     width: 100%;
     min-height: calc(100svh - 16px);
+
+    height: auto;
     max-height: none;
     aspect-ratio: auto;
+
     padding: 22px 16px;
+
+    display: flex;
+    flex-direction: column;
     justify-content: flex-start;
+
     overflow: visible;
+
     border-radius: 20px;
   }
 
@@ -341,7 +431,9 @@ h1 {
   .balls {
     width: 100%;
     max-width: 420px;
+
     grid-template-columns: repeat(3, minmax(0, 1fr));
+
     gap: 14px;
     margin: 22px auto;
   }
@@ -359,10 +451,14 @@ h1 {
 
   .start-button {
     display: block !important;
+    visibility: visible !important;
+
     width: 90%;
     min-width: 0;
     min-height: 58px;
-    margin: 0 auto;
+
+    margin: 20px auto;
+
     padding: 15px 20px;
     font-size: 17px;
   }
@@ -372,7 +468,33 @@ h1 {
   }
 
   .lotto-footer {
-    margin-top: auto;
+    margin-top: 20px;
     padding-top: 25px;
+  }
+}
+
+/* =====================================
+   작은 화면 높이 대응
+===================================== */
+
+@media (max-height: 750px) and (min-width: 701px) {
+
+  .lotto-stage {
+    min-height: 570px;
+    height: auto;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .lotto-main {
+    margin: 20px 0;
+  }
+
+  .balls {
+    margin: 12px auto;
+  }
+
+  .start-button {
+    margin: 15px auto;
   }
 }
