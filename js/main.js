@@ -27,47 +27,6 @@
     "games/minesweeper.html"
   ];
 
-  // 설명 팝업 열기
-  function openInfo(title, description) {
-    modalTitle.textContent = title;
-    modalDescription.textContent =
-      description || "아직 설명이 입력되지 않았습니다.";
-
-    modal.classList.add("is-open");
-    modal.setAttribute("aria-hidden", "false");
-  }
-
-  // 설명 팝업 닫기
-  function closeInfo() {
-    modal.classList.remove("is-open");
-    modal.setAttribute("aria-hidden", "true");
-  }
-
-  // 게임 설명 버튼 4개 생성
-  SITE_CONFIG.descriptionCards.slice(0, 4).forEach((item, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "description-card";
-
-    const number = document.createElement("span");
-    number.className = "card-number";
-    number.textContent = `GUIDE 0${index + 1}`;
-
-    const title = document.createElement("strong");
-    title.textContent = item.title || `게임 설명 ${index + 1}`;
-
-    button.append(number, title);
-
-    button.addEventListener("click", () => {
-      openInfo(
-        item.title || `게임 설명 ${index + 1}`,
-        item.description
-      );
-    });
-
-    descriptionGrid.appendChild(button);
-  });
-
   // 미니게임 버튼 8개 생성
   SITE_CONFIG.miniGames.slice(0, 8).forEach((name, index) => {
     const button = document.createElement("button");
