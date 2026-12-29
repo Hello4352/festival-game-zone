@@ -23,9 +23,10 @@
 
   // 공 회전 변수
   let ballIntervals = [];
-
-  // 추가 번호 공 회전
   let bonusBallInterval = null;
+
+  // 보너스볼 변수
+  let bonusBall = null;
 
   // 폭죽 변수
   let fireworksParticles = [];
@@ -45,15 +46,12 @@
     audioOverlap: 0.1
   };
 
-  // 폭죽 시간
-  const FIREWORKS_DURATION = 4500;
-
   // =====================================
-  // 추가 당첨 번호 공 자동 생성
+  // 보너스볼 생성
   // =====================================
 
   function createBonusBall() {
-    if (!balls.length) return null;
+    if (!balls.length) return;
 
     const section = document.createElement("div");
 
@@ -69,33 +67,29 @@
 
     const label = document.createElement("div");
 
-    label.textContent = "추가 당첨 번호";
+    label.textContent = "BONUS BALL";
 
     label.style.fontSize = "18px";
     label.style.fontWeight = "bold";
     label.style.textAlign = "center";
     label.style.color = "#ffdf70";
 
-    const ball = document.createElement("div");
+    bonusBall = document.createElement("div");
 
-    ball.className = "ball bonus-ball";
-    ball.textContent = "?";
-
-    ball.style.margin = "0 auto";
+    bonusBall.className = "ball bonus-ball";
+    bonusBall.textContent = "?";
 
     section.appendChild(label);
-    section.appendChild(ball);
+    section.appendChild(bonusBall);
 
-    // 기존 공 영역 바로 아래 추가
+    // 기존 메인 공 영역 아래에 추가
     balls[0].parentElement.insertAdjacentElement(
       "afterend",
       section
     );
-
-    return ball;
   }
 
-  const bonusBall = createBonusBall();
+  createBonusBall();
 
   // =====================================
   // 기본 문구
@@ -408,6 +402,7 @@
     fireworksRunning = true;
     fireworksCanvas.classList.add("active");
 
+    // 폭죽 4회 발사
     const launchTimes = [0, 450, 950, 1500];
 
     launchTimes.forEach((delay) => {
@@ -429,12 +424,13 @@
       animateFireworks();
     }
 
+    // 약 4.5초 후 폭죽 종료
     fireworksEndTimer = setTimeout(() => {
       fireworksRunning = false;
 
       fireworksCanvas.classList.remove("active");
 
-    }, FIREWORKS_DURATION);
+    }, 4500);
   }
 
   // =====================================
@@ -482,18 +478,6 @@
   }
 
   // =====================================
-  // 지정 시간까지 대기
-  // =====================================
-
-  async function waitUntil(targetTime) {
-    const remaining = targetTime - performance.now();
-
-    if (remaining > 0) {
-      await wait(remaining);
-    }
-  }
-
-  // =====================================
   // 메인 번호 생성
   // =====================================
 
@@ -511,31 +495,26 @@
       }
     }
 
+    // 추첨 순서 유지
     return numbers;
   }
 
   // =====================================
-  // 추가 번호 생성
+  // 보너스 번호 생성
   // =====================================
 
-  function generateAdditionalNumber(excludedNumbers) {
-    const availableNumbers = [];
+  function generateBonusNumber(numbers) {
+    let number;
 
-    for (
-      let number = LOTTO_CONFIG.minNumber;
-      number <= LOTTO_CONFIG.maxNumber;
-      number++
-    ) {
-      if (!excludedNumbers.includes(number)) {
-        availableNumbers.push(number);
-      }
-    }
+    do {
+      number = Math.floor(
+        Math.random() *
+        (LOTTO_CONFIG.maxNumber - LOTTO_CONFIG.minNumber + 1)
+      ) + LOTTO_CONFIG.minNumber;
 
-    const randomIndex = Math.floor(
-      Math.random() * availableNumbers.length
-    );
+    } while (numbers.includes(number));
 
-    return availableNumbers[randomIndex];
+    return number;
   }
 
   // =====================================
@@ -591,7 +570,7 @@
   }
 
   // =====================================
-  // 모든 공 동시에 회전
+  // 모든 메인 공 동시에 회전
   // =====================================
 
   function startAllBallsSpinning() {
@@ -627,7 +606,7 @@
   }
 
   // =====================================
-  // 전체 공 회전 정지
+  // 전체 메인 공 회전 정지
   // =====================================
 
   function stopAllBallSpinning() {
@@ -645,13 +624,13 @@
   }
 
   // =====================================
-  // 추가 번호 공 회전 시작
+  // 보너스볼 회전 시작
   // =====================================
 
   function startBonusBallSpinning() {
-    stopBonusBallSpinning();
-
     if (!bonusBall) return;
+
+    stopBonusBallSpinning();
 
     bonusBall.classList.add("spinning");
 
@@ -664,7 +643,7 @@
   }
 
   // =====================================
-  // 추가 번호 공 회전 정지
+  // 보너스볼 회전 정지
   // =====================================
 
   function stopBonusBallSpinning() {
@@ -682,9 +661,15 @@
   // 공 하나씩 공개
   // =====================================
 
-  async function revealBall(index, number, isLast) {
+  async function revealBall(
+    index,
+    number,
+    isLast,
+    bonusNumber
+  ) {
     const ball = balls[index];
 
+    // 기존 공개 시간 그대로 유지
     if (isLast) {
       await wait(LOTTO_CONFIG.lastNumberPause);
     } else {
@@ -699,70 +684,27 @@
     if (isLast) {
       ball.classList.add("last");
 
+      // =================================
+      // 마지막 메인 공과 동시에
+      // 보너스볼 공개
+      // =================================
+
+      stopBonusBallSpinning();
+
+      if (bonusBall) {
+        bonusBall.textContent = bonusNumber;
+
+        bonusBall.classList.add(
+          "revealed",
+          "last"
+        );
+      }
+
       playBoom();
     }
 
+    // 기존 대기 시간 350ms 그대로 유지
     await wait(LOTTO_CONFIG.afterRevealDelay);
-  }
-
-  // =====================================
-  // 추가 번호 추첨
-  // 메인 추첨과 동일한 시간 적용
-  // =====================================
-
-  async function drawAdditionalNumber(mainDrawDuration, numbers) {
-    if (!bonusBall) return;
-
-    const bonusStartTime = performance.now();
-
-    // 메인 추첨과 동일한 종료 시점 계산
-    const bonusEndTime =
-      bonusStartTime + mainDrawDuration;
-
-    // 폭죽 시작 전 추가 번호 공개 시점
-    const bonusRevealTime =
-      bonusEndTime -
-      FIREWORKS_DURATION -
-      LOTTO_CONFIG.afterRevealDelay;
-
-    // 추가 번호 회전 시작
-    startBonusBallSpinning();
-
-    if (statusText) {
-      statusText.textContent = "추가 번호 추첨 중...";
-    }
-
-    // 메인 추첨과 동일한 전체 시간에 맞춰 대기
-    await waitUntil(bonusRevealTime);
-
-    // 추가 번호 공개
-    stopBonusBallSpinning();
-
-    const additionalNumber =
-      generateAdditionalNumber(numbers);
-
-    bonusBall.textContent = additionalNumber;
-
-    bonusBall.classList.add(
-      "revealed",
-      "last"
-    );
-
-    // 공개 효과음
-    playBoom();
-
-    // 기존 공개 후 대기 시간 유지
-    await waitUntil(
-      bonusEndTime - FIREWORKS_DURATION
-    );
-
-    // 추가 번호 폭죽 실행
-    launchFireworks();
-
-    // 전체 추첨 시간과 동일하게 종료
-    await waitUntil(bonusEndTime);
-
-    stopBonusBallSpinning();
   }
 
   // =====================================
@@ -775,9 +717,8 @@
     isDrawing = true;
     startButton.disabled = true;
 
-    // 첫 번째 추첨 시작 시간 기록
-    // 오디오 준비 시간까지 포함
-    const mainStartTime = performance.now();
+    // 시작 시간 기록
+    const drawStartTime = performance.now();
 
     stopDrumRoll();
     resetBalls();
@@ -797,66 +738,68 @@
         statusText.textContent = "행운의 번호 추첨 중...";
       }
 
-      // 드럼롤 시작
-      playDrumRoll();
+      // =================================
+      // 번호 생성
+      // =================================
 
-      // 6개 공 모두 동시에 회전
-      startAllBallsSpinning();
-
-      // 최종 번호 생성
       const numbers = generateNumbers();
 
-      // 공을 순서대로 하나씩 공개
+      const bonusNumber =
+        generateBonusNumber(numbers);
+
+      // =================================
+      // 드럼롤 시작
+      // =================================
+
+      playDrumRoll();
+
+      // 메인 공 6개 회전 시작
+      startAllBallsSpinning();
+
+      // 보너스볼도 동시에 회전 시작
+      startBonusBallSpinning();
+
+      // =================================
+      // 메인 공 순서대로 공개
+      // =================================
+
       for (let i = 0; i < balls.length; i++) {
         const isLast = i === balls.length - 1;
 
         await revealBall(
           i,
           numbers[i],
-          isLast
+          isLast,
+          bonusNumber
         );
       }
 
-      // 남아 있는 회전 정리
+      // =================================
+      // 모든 공 회전 정리
+      // =================================
+
       stopAllBallSpinning();
-
-      // 메인 번호 폭죽 실행
-      launchFireworks();
-
-      if (statusText) {
-        statusText.textContent = "메인 추첨 완료!";
-      }
-
-      // 폭죽이 종료될 때까지 대기
-      await wait(FIREWORKS_DURATION);
-
-      // =================================
-      // 실제 메인 추첨 소요 시간 계산
-      // =================================
-
-      const mainDrawDuration =
-        performance.now() - mainStartTime;
-
-      // 드럼롤 정지
-      stopDrumRoll();
-
-      // =================================
-      // 추가 번호 추첨 실행
-      // =================================
-
-      await drawAdditionalNumber(
-        mainDrawDuration,
-        numbers
-      );
-
-      // =================================
-      // 전체 추첨 완료
-      // =================================
-
       stopBonusBallSpinning();
 
+      // =================================
+      // 폭죽 실행
+      // =================================
+
+      // 보너스볼이 공개된 상태에서 폭죽 실행
+      launchFireworks();
+
+      // 실제 시작부터 폭죽 시작까지 시간 측정
+      const elapsedTime =
+        (performance.now() - drawStartTime) / 1000;
+
+      console.log(
+        "시작부터 폭죽 시작까지:",
+        elapsedTime.toFixed(3),
+        "초"
+      );
+
       if (statusText) {
-        statusText.textContent = "모든 추첨 완료!";
+        statusText.textContent = "추첨 완료!";
       }
 
     } catch (error) {
