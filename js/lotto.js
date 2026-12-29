@@ -41,7 +41,7 @@
 
     // 공 공개 간격
     normalRevealTime: 2000,
-    sixthRevealTime: 3100,
+    sixthRevealTime: 2800,
     bonusRevealTime: 2000,
 
     // 폭죽 지속 시간
