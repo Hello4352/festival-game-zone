@@ -39,8 +39,6 @@ button, a {
 .lotto-stage {
   width: min(1240px, 94vw, calc((100svh - 40px) * 16 / 9));
   min-height: 570px;
-
-  /* 버튼 잘림 방지 */
   height: auto;
   max-height: none;
   aspect-ratio: auto;
@@ -106,7 +104,8 @@ button, a {
 .lotto-main {
   z-index: 1;
   position: relative;
-  margin: 35px 0;
+  margin: 15px 0;
+  flex-shrink: 0;
 }
 
 .lotto-eyebrow {
@@ -228,9 +227,7 @@ h1 {
   font-weight: 700;
 }
 
-/* =====================================
-   추첨 버튼
-===================================== */
+/* 추첨 버튼 */
 
 .start-button {
   display: block !important;
@@ -238,14 +235,13 @@ h1 {
 
   position: relative;
   z-index: 10;
-
   flex-shrink: 0;
 
   width: min(350px, 90%);
   min-width: 290px;
   min-height: 60px;
 
-  margin: 22px auto;
+  margin: 12px auto 20px;
   padding: 17px 38px;
 
   border: 0;
@@ -281,9 +277,7 @@ h1 {
   cursor: wait;
 }
 
-/* =====================================
-   추첨 결과
-===================================== */
+/* 추첨 결과 */
 
 .result-summary {
   width: min(620px, 95%);
@@ -353,9 +347,7 @@ h1 {
   padding-bottom: 5px;
 }
 
-/* =====================================
-   모바일 화면
-===================================== */
+/* 모바일 화면 */
 
 @media (max-width: 700px) {
 
@@ -406,7 +398,8 @@ h1 {
   }
 
   .lotto-main {
-    margin: 35px 0 20px;
+    margin: 15px 0 20px;
+    flex-shrink: 0;
   }
 
   .lotto-eyebrow {
@@ -457,7 +450,7 @@ h1 {
     min-width: 0;
     min-height: 58px;
 
-    margin: 20px auto;
+    margin: 12px auto 20px;
 
     padding: 15px 20px;
     font-size: 17px;
@@ -473,9 +466,7 @@ h1 {
   }
 }
 
-/* =====================================
-   작은 화면 높이 대응
-===================================== */
+/* 작은 화면 높이 대응 */
 
 @media (max-height: 750px) and (min-width: 701px) {
 
@@ -487,7 +478,7 @@ h1 {
   }
 
   .lotto-main {
-    margin: 20px 0;
+    margin: 15px 0;
   }
 
   .balls {
@@ -495,6 +486,6 @@ h1 {
   }
 
   .start-button {
-    margin: 15px auto;
+    margin: 12px auto 20px;
   }
 }
