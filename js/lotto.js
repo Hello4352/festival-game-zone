@@ -40,9 +40,9 @@
     maxNumber: 45,
 
     // 공 공개 간격
-    normalRevealTime: 2500,
-    sixthRevealTime: 3400,
-    bonusRevealTime: 2500,
+    normalRevealTime: 2000,
+    sixthRevealTime: 3100,
+    bonusRevealTime: 2000,
 
     // 폭죽 지속 시간
     fireworksDuration: 4500
